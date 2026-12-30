@@ -10,18 +10,20 @@ use App\Modules\Invoicing\Data\SupplierInvoiceData;
 use App\Modules\Invoicing\Enums\InvoiceStatus;
 use App\Modules\Invoicing\Enums\PaymentState;
 use App\Modules\Invoicing\Enums\PecMessageOutcome;
+use App\Modules\Invoicing\Filament\Pages\InvoicesToIssuePage;
 use App\Modules\Invoicing\Filament\Resources\Invoices\InvoiceResource;
 use App\Modules\Invoicing\Filament\Resources\PecMessages\PecMessageResource;
 use App\Modules\Invoicing\Filament\Resources\SupplierInvoices\SupplierInvoiceResource;
 use App\Modules\Invoicing\Queries\Invoices;
 use App\Modules\Invoicing\Queries\PecMessages;
+use App\Modules\Invoicing\Queries\PendingInvoices;
 use App\Modules\Invoicing\Queries\SupplierInvoices;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
 /**
- * What needs doing: invoices to send to SdI (12 days), money owed, overdue,
+ * What needs doing: income to invoice, invoices to send to SdI (12 days), money owed, overdue,
  * SdI outcomes to handle, suppliers to pay. Every figure opens the list it
  * counts, filtered the same way.
  */
@@ -48,7 +50,13 @@ class InvoicingOverviewWidget extends StatsOverviewWidget
             }
         }
 
+        $toInvoice = app(PendingInvoices::class)->income();
+
         return [
+            Stat::make('Entrate da fatturare', (string) count($toInvoice))
+                ->description($toInvoice === [] ? 'nessuna in attesa' : 'la prima entro il '.$toInvoice[0]->deadline()->isoFormat('D MMMM').': '.$toInvoice[0]->countdown($today))
+                ->color($toInvoice === [] ? 'success' : $toInvoice[0]->color($today))
+                ->url(InvoicesToIssuePage::getUrl()),
             Stat::make('Fatture da inviare a SdI', (string) count($toSend))
                 ->description($minDays === null ? 'nessuna in attesa' : ($minDays < 0 ? 'in ritardo di '.abs($minDays).' giorni' : "la prima scade tra {$minDays} giorni"))
                 ->color($minDays !== null && $minDays < 3 ? 'danger' : ($toSend === [] ? 'success' : 'warning'))

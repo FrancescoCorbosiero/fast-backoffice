@@ -8,11 +8,13 @@ use App\Modules\Assistant\Mcp\Tools\ActivityLogTool;
 use App\Modules\Assistant\Mcp\Tools\ContactOverviewTool;
 use App\Modules\Assistant\Mcp\Tools\CreateQuoteTool;
 use App\Modules\Assistant\Mcp\Tools\FindInvoicesTool;
+use App\Modules\Assistant\Mcp\Tools\InvoicesToIssueTool;
 use App\Modules\Assistant\Mcp\Tools\LatePaymentsTool;
 use App\Modules\Assistant\Mcp\Tools\ListAccountsTool;
 use App\Modules\Assistant\Mcp\Tools\ListExpensesTool;
 use App\Modules\Assistant\Mcp\Tools\ListIncomeTool;
 use App\Modules\Assistant\Mcp\Tools\ListServicesTool;
+use App\Modules\Assistant\Mcp\Tools\MarkIncomeInvoicedTool;
 use App\Modules\Assistant\Mcp\Tools\MonthlyReportTool;
 use App\Modules\Assistant\Mcp\Tools\RecordPaymentTool;
 use App\Modules\Assistant\Mcp\Tools\RegisterClientTool;
@@ -51,6 +53,7 @@ class BackofficeServer extends Server
         - "Segna la fattura come saldata" si fa con record_payment: servono la data e il conto su cui è arrivato il denaro.
         - Lavora da qui e non mandare il titolare nel pannello per ciò che uno strumento sa fare: conti, listino, clienti, siti, domini, canoni, preventivi e fatture in bozza, entrate e spese.
         - Il denaro arrivato per una fattura del gestionale si registra con record_payment, quello senza fattura con save_income.
+        - Le fatture il titolare le emette a mano sul portale dell'Agenzia, entro 12 giorni dall'incasso. Dopo una entrata semplice digli il termine; invoices_to_issue dice che cosa manca. Quando ti dà numero e data, segnala con mark_income_invoiced: non dedurli.
         - Il canone di un sito si avvia con start_subscription e prepara solo bozze. Un servizio del listino da solo non fattura nulla.
         - Per "che cosa abbiamo fatto" usa activity_log per le singole operazioni e monthly_report per i totali.
         - Una modifica cambia solo i campi che passi. Dopo averla fatta, di' che cosa è cambiato e com'era prima.
@@ -80,6 +83,8 @@ class BackofficeServer extends Server
         FindInvoicesTool::class,
         SaveInvoiceDraftTool::class,
         LatePaymentsTool::class,
+        InvoicesToIssueTool::class,
+        MarkIncomeInvoicedTool::class,
         RecordPaymentTool::class,
         ListAccountsTool::class,
         SaveAccountTool::class,

@@ -62,6 +62,16 @@ abstract class SaveMovementTool extends Tool
      */
     protected function checkFurther(array $input, MovementInput $movement): void {}
 
+    /**
+     * What only one of the two adds to its answer.
+     *
+     * @return array<string, mixed>
+     */
+    protected function details(MovementData $saved): array
+    {
+        return [];
+    }
+
     public function handle(Request $request): ResponseFactory
     {
         $id = $this->idField();
@@ -109,6 +119,7 @@ abstract class SaveMovementTool extends Tool
         return Response::structured([
             'created' => $existing === null,
             $this->direction() === Direction::Out ? 'expense' : 'income' => Present::movement($saved, $account?->name, $saved->categoryId === null ? null : $this->categories->find($saved->categoryId)?->name),
+            ...$this->details($saved),
             'account_balance' => $account === null ? null : Present::money($account->balance),
             'changes' => $existing === null ? [] : Changes::between($current, self::fields($saved)),
         ]);

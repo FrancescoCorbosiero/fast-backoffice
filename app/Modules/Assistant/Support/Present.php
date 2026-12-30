@@ -13,10 +13,14 @@ use App\Modules\Cash\Data\MovementData;
 use App\Modules\Catalog\Data\ServiceData;
 use App\Modules\Contacts\Data\ContactData;
 use App\Modules\Domains\Data\DomainData;
+use App\Modules\Invoicing\Data\IncomeInvoicingData;
 use App\Modules\Invoicing\Data\InvoiceData;
 use App\Modules\Invoicing\Data\RecurringInvoiceData;
+use App\Modules\Invoicing\Data\SdiDeadline;
 use App\Modules\Invoicing\Enums\DocumentType;
+use App\Modules\Invoicing\Enums\IncomeOutcome;
 use App\Modules\Invoicing\Enums\InvoiceStatus;
+use App\Modules\Invoicing\Queries\PendingInvoices;
 use App\Modules\Quotes\Data\QuoteData;
 use App\Modules\Quotes\Enums\QuoteStatus;
 use App\Modules\Websites\Data\WebsiteData;
@@ -138,6 +142,26 @@ final readonly class Present
             'can_be_corrected_here' => ! $movement->isAllocated(),
             'url' => self::link($movement->reference()),
         ];
+    }
+
+    /**
+     * Whether an income has its invoice; null when none is due for it, or
+     * when it pays an invoice of the back office.
+     *
+     * @return ?array<string, mixed>
+     */
+    public static function incomeInvoice(MovementData $movement, ?IncomeInvoicingData $outcome, CarbonImmutable $today): ?array
+    {
+        return match (true) {
+            ! PendingInvoices::concerns($movement) => null,
+            $outcome === null => [
+                'status' => 'to_issue',
+                'deadline' => SdiDeadline::for($movement->occurredOn)->toDateString(),
+                'days_left' => SdiDeadline::daysLeft($movement->occurredOn, $today),
+            ],
+            $outcome->outcome === IncomeOutcome::Issued => ['status' => 'issued', 'number' => $outcome->number, 'issued_on' => $outcome->issuedOn?->toDateString()],
+            default => ['status' => 'not_due', 'reason' => $outcome->reason],
+        };
     }
 
     /**

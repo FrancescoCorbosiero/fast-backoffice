@@ -112,8 +112,6 @@ final readonly class InvoiceData
             return null;
         }
 
-        $deadline = $this->issuedOn->addDays(12);
-
-        return (int) $today->startOfDay()->diffInDays($deadline, absolute: false);
+        return SdiDeadline::daysLeft($this->issuedOn, $today);
     }
 }
