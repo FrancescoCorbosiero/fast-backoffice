@@ -6,9 +6,12 @@ use App\Kernel\Money\Money;
 use App\Kernel\Reference;
 use App\Modules\Assistant\Mcp\Tools\ListAccountsTool;
 use App\Modules\Assistant\Mcp\Tools\ListExpensesTool;
+use App\Modules\Assistant\Mcp\Tools\ListIncomeTool;
 use App\Modules\Assistant\Mcp\Tools\ListServicesTool;
+use App\Modules\Assistant\Mcp\Tools\MonthlyReportTool;
 use App\Modules\Assistant\Mcp\Tools\SaveAccountTool;
 use App\Modules\Assistant\Mcp\Tools\SaveExpenseTool;
+use App\Modules\Assistant\Mcp\Tools\SaveIncomeTool;
 use App\Modules\Assistant\Mcp\Tools\SaveInvoiceDraftTool;
 use App\Modules\Assistant\Mcp\Tools\SaveServiceTool;
 use App\Modules\Assistant\Mcp\Tools\UpdateClientTool;
@@ -256,10 +259,43 @@ it('refuses an expense twice, in the future, or one that belongs to a document',
     expect(Category::query()->count())->toBe(0); // all of it or nothing
     claude(SaveExpenseTool::class, [...$expense, 'confirm_repeated' => true])->assertOk();
     claude(SaveExpenseTool::class, [...$expense, 'occurred_on' => '2026-05-21'])->assertHasErrors(['data futura']);
-    claude(SaveExpenseTool::class, [...$expense, 'amount' => '31', 'contact_id' => 999])->assertHasErrors(['fornitore non esiste']);
+    claude(SaveExpenseTool::class, [...$expense, 'amount' => '31', 'contact_id' => 999])->assertHasErrors(['contatto non esiste']);
 
     $renewal = app(RecordMovement::class)->record(new MovementInput($account->id, Direction::Out, Money::fromDecimal('12'), CarbonImmutable::parse('2026-05-01'), 'Rinnovo', allocation: Reference::to('domain', 1)));
     $income = app(RecordMovement::class)->record(new MovementInput($account->id, Direction::In, Money::fromDecimal('12'), CarbonImmutable::parse('2026-05-01'), 'Incasso'));
     claude(SaveExpenseTool::class, ['expense_id' => $renewal->id, 'amount' => '1'])->assertHasErrors(['appartiene a un rinnovo']);
     claude(SaveExpenseTool::class, ['expense_id' => $income->id, 'amount' => '1'])->assertHasErrors(['Questa spesa non esiste']);
+});
+
+// --- income without an invoice
+
+it('records simple income from a client, corrects it and lists it', function (): void {
+    $account = Studio::account();
+    $client = Studio::client();
+
+    $created = claudeReads(SaveIncomeTool::class, ['description' => 'Canone maggio', 'amount' => '200', 'occurred_on' => '2026-05-02', 'account_id' => $account->id, 'contact_id' => $client->id, 'new_category' => 'Canoni']);
+    $movement = Movement::query()->sole();
+    expect($created['income']['category'])->toBe('Canoni')->and($created['account_balance'])->toBe('200.00 EUR')
+        ->and($movement->direction)->toBe(Direction::In)->and($movement->contact_id)->toBe($client->id)->and($movement->is_taxable)->toBeTrue()
+        ->and(Invoice::query()->count())->toBe(0)
+        ->and(claudeReads(ListAccountsTool::class)['income_categories'])->toHaveCount(1)
+        ->and(claudeReads(MonthlyReportTool::class, ['month' => '2026-05'])['cash']['income'])->toBe('200.00 EUR');
+
+    $edited = claudeReads(SaveIncomeTool::class, ['income_id' => $movement->id, 'counts_as_revenue' => false]);
+    expect($edited['changes'])->toBe([['field' => 'counts_as_revenue', 'before' => 'sì', 'after' => 'no']])->and($movement->refresh()->amount_cents)->toBe(20_000);
+
+    expect(claudeReads(ListIncomeTool::class)['income'])->toHaveCount(1)->and(claudeReads(ListExpensesTool::class)['expenses'])->toBe([]);
+    claude(SaveExpenseTool::class, ['expense_id' => $movement->id, 'amount' => '1'])->assertHasErrors(['Questa spesa non esiste']);
+    claude(SaveIncomeTool::class, ['description' => 'Giugno', 'amount' => '200', 'occurred_on' => '2026-06-02', 'account_id' => $account->id])->assertHasErrors(['data futura']);
+});
+
+it('sends the money of an open invoice to record_payment', function (): void {
+    $account = Studio::account();
+    $client = Studio::client();
+    $invoice = Studio::issued($client, [Studio::line('Canone', '50')], '2026-05-01');
+    $income = ['description' => 'Bonifico', 'amount' => '50', 'occurred_on' => '2026-05-10', 'account_id' => $account->id, 'contact_id' => $client->id];
+
+    claude(SaveIncomeTool::class, $income)->assertHasErrors(["(id {$invoice->id}) è da incassare"]);
+    expect(Movement::query()->count())->toBe(0);
+    claude(SaveIncomeTool::class, [...$income, 'not_for_invoice' => true])->assertOk();
 });

@@ -4,24 +4,30 @@ declare(strict_types=1);
 
 namespace App\Modules\Assistant\Mcp;
 
+use App\Modules\Assistant\Mcp\Tools\ActivityLogTool;
 use App\Modules\Assistant\Mcp\Tools\ContactOverviewTool;
 use App\Modules\Assistant\Mcp\Tools\CreateQuoteTool;
 use App\Modules\Assistant\Mcp\Tools\FindInvoicesTool;
 use App\Modules\Assistant\Mcp\Tools\LatePaymentsTool;
 use App\Modules\Assistant\Mcp\Tools\ListAccountsTool;
 use App\Modules\Assistant\Mcp\Tools\ListExpensesTool;
+use App\Modules\Assistant\Mcp\Tools\ListIncomeTool;
 use App\Modules\Assistant\Mcp\Tools\ListServicesTool;
 use App\Modules\Assistant\Mcp\Tools\MonthlyReportTool;
 use App\Modules\Assistant\Mcp\Tools\RecordPaymentTool;
 use App\Modules\Assistant\Mcp\Tools\RegisterClientTool;
 use App\Modules\Assistant\Mcp\Tools\SaveAccountTool;
 use App\Modules\Assistant\Mcp\Tools\SaveExpenseTool;
+use App\Modules\Assistant\Mcp\Tools\SaveIncomeTool;
 use App\Modules\Assistant\Mcp\Tools\SaveInvoiceDraftTool;
 use App\Modules\Assistant\Mcp\Tools\SaveServiceTool;
 use App\Modules\Assistant\Mcp\Tools\SearchContactsTool;
+use App\Modules\Assistant\Mcp\Tools\StartSubscriptionTool;
+use App\Modules\Assistant\Mcp\Tools\StopSubscriptionTool;
 use App\Modules\Assistant\Mcp\Tools\UpdateClientTool;
 use App\Modules\Assistant\Mcp\Tools\UpdateDomainTool;
 use App\Modules\Assistant\Mcp\Tools\UpdateQuoteTool;
+use App\Modules\Assistant\Mcp\Tools\UpdateSubscriptionTool;
 use App\Modules\Assistant\Mcp\Tools\UpdateWebsiteTool;
 use Laravel\Mcp\Server;
 
@@ -34,7 +40,7 @@ class BackofficeServer extends Server
 {
     protected string $name = 'Fast Backoffice';
 
-    protected string $version = '1.1.0';
+    protected string $version = '1.2.0';
 
     protected string $instructions = <<<'MARKDOWN'
         Il gestionale dello studio: clienti, siti, domini, preventivi, fatture e cassa. Rispondi in italiano.
@@ -43,7 +49,10 @@ class BackofficeServer extends Server
         - Non inventare prezzi, date, partite IVA o scadenze: se manca un dato necessario, chiedilo. I prezzi li decide il titolare; list_services dà quelli del listino.
         - Un cliente non si segna "in ritardo": il ritardo risulta da scadenze e incassi. late_payments dice chi lo è oggi. Se il titolare segnala un ritardo che lì non compare, spiega perché (fattura non emessa, non ancora scaduta o già incassata).
         - "Segna la fattura come saldata" si fa con record_payment: servono la data e il conto su cui è arrivato il denaro.
-        - Lavora da qui e non mandare il titolare nel pannello per ciò che uno strumento sa fare: conti, listino, clienti, siti, domini, preventivi e fatture in bozza, spese.
+        - Lavora da qui e non mandare il titolare nel pannello per ciò che uno strumento sa fare: conti, listino, clienti, siti, domini, canoni, preventivi e fatture in bozza, entrate e spese.
+        - Il denaro arrivato per una fattura del gestionale si registra con record_payment, quello senza fattura con save_income.
+        - Il canone di un sito si avvia con start_subscription e prepara solo bozze. Un servizio del listino da solo non fattura nulla.
+        - Per "che cosa abbiamo fatto" usa activity_log per le singole operazioni e monthly_report per i totali.
         - Una modifica cambia solo i campi che passi. Dopo averla fatta, di' che cosa è cambiato e com'era prima.
         - Emettere fatture, inviarle a SdI, inviare preventivi ed eliminare dati si fa solo dal pannello: dai il link della pagina.
         - Il report vede solo ciò che è registrato nel gestionale, non le ore né il lavoro fatto altrove.
@@ -61,6 +70,9 @@ class BackofficeServer extends Server
         UpdateClientTool::class,
         UpdateWebsiteTool::class,
         UpdateDomainTool::class,
+        StartSubscriptionTool::class,
+        UpdateSubscriptionTool::class,
+        StopSubscriptionTool::class,
         ListServicesTool::class,
         SaveServiceTool::class,
         CreateQuoteTool::class,
@@ -73,6 +85,9 @@ class BackofficeServer extends Server
         SaveAccountTool::class,
         ListExpensesTool::class,
         SaveExpenseTool::class,
+        ListIncomeTool::class,
+        SaveIncomeTool::class,
         MonthlyReportTool::class,
+        ActivityLogTool::class,
     ];
 }

@@ -9,11 +9,12 @@ A Claude session may call any tool of a connector without asking the owner first
 | Claude does it | Only the panel does it |
 |---|---|
 | Register and correct a client, website, domain | Merge or delete them; suspend or close a website; change email consent |
-| Open and correct accounts, services of the listino, expenses | Delete an expense; correct one that belongs to a renewal, an invoice or a transfer |
+| Open and correct accounts, services of the listino, income and expenses that belong to no document | Delete one; correct one that belongs to a renewal, an invoice or a transfer |
 | Write and correct a draft quote | Send, accept or delete it; rework one already sent |
 | Write and correct a draft invoice | Delete it, issue it, void or credit an invoice; send it to SdI; mark it as sent |
+| Start, correct and stop a website's subscription, which makes drafts | Let a subscription issue by itself; correct one that does |
 | Record a payment on an issued invoice | Remove a payment |
-| Read invoices, late payments, expenses, the month | Approve a change request, start a campaign, run a scheduled job, change settings |
+| Read invoices, late payments, income and expenses, the month, the audit trail | Approve a change request, start a campaign, run a scheduled job, change settings |
 
 An edit can be undone because it says what it replaced: every `update_*` and `save_*` tool answers with each changed field before and after, and the audit trail keeps the figures that matter (prices, opening balances, expiry dates, totals).
 
@@ -26,14 +27,17 @@ Adding a tool means adding it to the list in `tests/Feature/Assistant/Connection
 | `search_contacts`, `contact_overview` | Finds a contact; one client with websites, domains, latest quotes and invoices |
 | `register_client` | Client, website and domain, linked, in one transaction (`Actions\RegisterClient`) |
 | `update_client`, `update_website`, `update_domain` | Change the fields that are passed and no other; an empty string clears one |
+| `start_subscription`, `update_subscription`, `stop_subscription` | A website's recurring invoice: a draft on every cycle, never issued by itself. The cadence and the first date are fixed once it has made an invoice |
 | `list_services`, `save_service` | The price list; adds a service or corrects one. VAT follows the studio's regime |
 | `create_quote`, `update_quote` | A numbered draft quote; its correction while it is a draft |
 | `find_invoices`, `save_invoice_draft` | Finds an invoice; writes or corrects a draft, which has no number |
-| `list_accounts`, `save_account` | The accounts with their balance, and the expense categories; opens or corrects an account |
+| `list_accounts`, `save_account` | The accounts with their balance, and the categories; opens or corrects an account |
 | `record_payment` | A payment through Invoicing's `RecordPayment` |
+| `list_income`, `save_income` | The money that came in over a period; records income that has no invoice here, or corrects it. An open invoice of the same contact for the same amount sends Claude to `record_payment` |
 | `list_expenses`, `save_expense` | The expenses of a period; records one (with a new category if needed) or corrects it |
 | `late_payments` | Who owes past the due date (`Queries\LateCustomers`) |
 | `monthly_report` | The month (`Queries\BuildPeriodReport`) |
+| `activity_log` | The audit trail over a period, for everyone or for one contact with all their records (`Queries\ActivityLog`) |
 
 They call the same use cases as the panel, so every rule holds here too. On top of those:
 
