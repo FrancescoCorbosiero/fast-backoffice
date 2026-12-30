@@ -13,6 +13,7 @@ use App\Modules\Domains\Queries\Domains;
 use App\Modules\Invoicing\Data\InvoiceData;
 use App\Modules\Invoicing\Enums\DocumentType;
 use App\Modules\Invoicing\Queries\Invoices;
+use App\Modules\Journal\Queries\Journal;
 use App\Modules\Pipeline\Queries\ChangeRequests;
 use App\Modules\Quotes\Queries\Quotes;
 use App\Modules\Websites\Queries\Websites;
@@ -32,6 +33,7 @@ final readonly class BuildPeriodReport
         private Websites $websites,
         private Domains $domains,
         private ChangeRequests $changeRequests,
+        private Journal $journal,
     ) {}
 
     public function month(CarbonImmutable $month): PeriodReport
@@ -55,6 +57,7 @@ final readonly class BuildPeriodReport
             newWebsites: $this->websites->createdBetween($from, $to),
             newDomains: $this->domains->createdBetween($from, $to),
             changesDeployed: $this->changeRequests->deployedBetween($from, $to),
+            journal: $this->journal->doneBetween($from, $to),
         );
     }
 

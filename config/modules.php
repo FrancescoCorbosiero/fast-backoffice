@@ -19,7 +19,7 @@ return [
         0 => ['Files', 'Audit', 'Settings', 'Scheduling'],
         1 => ['Contacts'],
         2 => ['Catalog', 'Cash', 'Invoicing', 'Quotes'],
-        3 => ['Websites', 'Domains', 'Repositories'],
+        3 => ['Websites', 'Domains', 'Repositories', 'Journal'],
         4 => ['Leads', 'Calendar', 'Mail'],
         5 => ['Pipeline'],
         6 => ['Assistant'],

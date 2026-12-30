@@ -23,9 +23,9 @@
     <h1>Collegare {{ $client->name }} al gestionale?</h1>
     <p>Potrà:</p>
     <ul>
-        <li>leggere clienti, siti, fatture, preventivi e cassa;</li>
+        <li>leggere clienti, siti, fatture, preventivi, cassa e diario, monologhi compresi;</li>
         <li>registrare e correggere clienti, siti, domini, canoni, conti, listino, entrate, spese e bozze di preventivi e fatture;</li>
-        <li>registrare incassi.</li>
+        <li>registrare incassi e scrivere nel diario.</li>
     </ul>
     <p>Non potrà emettere fatture né inviarle a SdI, inviare email ai clienti o eliminare dati.</p>
     <p class="muted">Accesso come {{ $user->email }}. Dopo la conferma torni su {{ parse_url((string) request()->query('redirect_uri', $client->redirect_uris[0] ?? ''), PHP_URL_HOST) }}.</p>

@@ -11,6 +11,8 @@ use App\Modules\Domains\Queries\Domains;
 use App\Modules\Invoicing\Data\InvoiceData;
 use App\Modules\Invoicing\Queries\Invoices;
 use App\Modules\Invoicing\Queries\RecurringInvoices;
+use App\Modules\Journal\Data\EntryData;
+use App\Modules\Journal\Queries\Journal;
 use App\Modules\Quotes\Data\QuoteData;
 use App\Modules\Quotes\Queries\Quotes;
 use App\Modules\Websites\Data\WebsiteData;
@@ -32,7 +34,7 @@ class ContactOverviewTool extends Tool
 
     protected string $title = 'Scheda cliente';
 
-    protected string $description = 'Tutto su un cliente: anagrafica, siti con il canone, domini, ultimi preventivi e ultime fatture.';
+    protected string $description = 'Tutto su un cliente: anagrafica, siti con il canone, domini, ultimi preventivi, ultime fatture e ultime annotazioni del diario.';
 
     public function __construct(
         private readonly FindContact $contacts,
@@ -41,6 +43,7 @@ class ContactOverviewTool extends Tool
         private readonly Quotes $quotes,
         private readonly Invoices $invoices,
         private readonly RecurringInvoices $schedules,
+        private readonly Journal $journal,
     ) {}
 
     /**
@@ -73,6 +76,7 @@ class ContactOverviewTool extends Tool
             'domains' => array_map(fn (DomainData $domain): array => Present::domain($domain), $this->domains->forContact($contact->id)),
             'latest_quotes' => array_map(fn (QuoteData $quote): array => Present::quote($quote, $today), $this->quotes->forContact($contact->id, 20)),
             'latest_invoices' => array_map(fn (InvoiceData $invoice): array => Present::invoice($invoice, $today), $this->invoices->forContact($contact->id, 20)),
+            'latest_journal' => array_map(fn (EntryData $entry): array => Present::journalEntry($entry), $this->journal->forContact($contact->id, 20)),
         ]);
     }
 

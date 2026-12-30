@@ -230,7 +230,7 @@ it('offers, for every section of the contact page that lists things the owner cr
     sort($withoutCreate);
 
     // Bookings come from Cal.com, campaigns go to many contacts, leads arrive from the website: those explain themselves instead.
-    expect($withCreate)->toBe(['cash-movements', 'change-requests', 'domains', 'invoices', 'quotes', 'repositories', 'websites'])
+    expect($withCreate)->toBe(['cash-movements', 'change-requests', 'domains', 'invoices', 'journal', 'quotes', 'repositories', 'websites'])
         ->and($withoutCreate)->toBe(['bookings', 'campaigns', 'leads']);
 });
 

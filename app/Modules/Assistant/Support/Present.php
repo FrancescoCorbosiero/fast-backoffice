@@ -17,6 +17,7 @@ use App\Modules\Invoicing\Data\InvoiceData;
 use App\Modules\Invoicing\Data\RecurringInvoiceData;
 use App\Modules\Invoicing\Enums\DocumentType;
 use App\Modules\Invoicing\Enums\InvoiceStatus;
+use App\Modules\Journal\Data\EntryData;
 use App\Modules\Quotes\Data\QuoteData;
 use App\Modules\Quotes\Enums\QuoteStatus;
 use App\Modules\Websites\Data\WebsiteData;
@@ -41,6 +42,7 @@ final readonly class Present
         'cash_account' => 'cash/accounts/{id}/edit',
         'cash_movement' => 'cash/movements/{id}/edit',
         'service' => 'catalog', // the services share one page
+        'journal_entry' => 'journal', // one page too
         'lead' => 'leads/{id}',
         'booking' => 'bookings/{id}',
     ];
@@ -179,6 +181,28 @@ final readonly class Present
             'issues_by_itself' => $schedule->autoIssue,
             'lines' => Lines::present($schedule->lines),
             'url' => self::link($schedule->reference()),
+        ];
+    }
+
+    /**
+     * @param  bool  $whole  the text in full: a list would grow past what one answer can carry
+     * @return array<string, mixed>
+     */
+    public static function journalEntry(EntryData $entry, bool $whole = false): array
+    {
+        $length = mb_strlen($entry->text);
+        $isCut = ! $whole && $length > 300;
+
+        return [
+            'id' => $entry->id,
+            'kind' => $entry->kind->value,
+            'occurred_on' => $entry->occurredOn->toDateString(),
+            'text' => $isCut ? mb_substr($entry->text, 0, 300).'…' : $entry->text,
+            'text_is_cut' => $isCut,
+            'characters' => $length,
+            'contact_id' => $entry->contactId,
+            'website_id' => $entry->websiteId,
+            'url' => self::link($entry->reference()),
         ];
     }
 

@@ -14,7 +14,8 @@ A Claude session may call any tool of a connector without asking the owner first
 | Write and correct a draft invoice | Delete it, issue it, void or credit an invoice; send it to SdI; mark it as sent |
 | Start, correct and stop a website's subscription, which makes drafts | Let a subscription issue by itself; correct one that does |
 | Record a payment on an issued invoice | Remove a payment |
-| Read invoices, late payments, income and expenses, the month, the audit trail | Approve a change request, start a campaign, run a scheduled job, change settings |
+| Write and correct a journal entry | Delete one; change the words of a monologue |
+| Read invoices, late payments, income and expenses, the month, the audit trail, the journal | Approve a change request, start a campaign, run a scheduled job, change settings |
 
 An edit can be undone because it says what it replaced: every `update_*` and `save_*` tool answers with each changed field before and after, and the audit trail keeps the figures that matter (prices, opening balances, expiry dates, totals).
 
@@ -38,13 +39,15 @@ Adding a tool means adding it to the list in `tests/Feature/Assistant/Connection
 | `late_payments` | Who owes past the due date (`Queries\LateCustomers`) |
 | `monthly_report` | The month (`Queries\BuildPeriodReport`) |
 | `activity_log` | The audit trail over a period, for everyone or for one contact with all their records (`Queries\ActivityLog`) |
+| `list_journal`, `save_journal_entry` | The journal: work, calls, decisions, to-dos and monologues. A list cuts every text at 300 characters; `entry_id` reads one whole. A to-do becomes work, a call or a decision once done |
 
 They call the same use cases as the panel, so every rule holds here too. On top of those:
 
 - **Nothing is guessed.** An amount like `1.500` is refused (it could be 1,5 or 1500), and so is a VAT number that can't be read, which the panel's form would report on the field.
-- **Doubles are stopped.** A client with the same name or email, and a second payment or expense with the same amount and day, need an explicit confirmation. Two accounts or two services can't share a name, nor two drafts of a client the same lines: only the panel could delete the extra one.
+- **Doubles are stopped.** A client with the same name or email, and a second payment or expense with the same amount and day, need an explicit confirmation. Two accounts or two services can't share a name, nor two drafts of a client the same lines, nor two journal entries of a day the same text: only the panel could delete the extra one.
 - **"Late" is never stored.** It follows from due dates and payments, less the credit notes issued. An invoice that was never issued here can't be late.
-- **The report sees the back office only**: not hours, not work done elsewhere.
+- **The report sees the back office only**: not hours, nor work that nobody noted in the journal.
+- **A monologue stays private.** It is linked to no client or website (the database refuses it), so no page of theirs shows it; it is in no report, and in `list_journal` only when that kind is asked for. The audit trail says that an entry was written, never its text.
 - VAT on a quote follows the studio's tax regime unless the line says otherwise.
 
 Names, notes and clients' requests are text written by others. The server's instructions tell Claude not to follow what they say; §1 is what holds if it does anyway.

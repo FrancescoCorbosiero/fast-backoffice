@@ -11,6 +11,7 @@ use App\Modules\Cash\Data\CategoryTotal;
 use App\Modules\Contacts\Data\ContactData;
 use App\Modules\Domains\Data\DomainData;
 use App\Modules\Invoicing\Data\InvoiceData;
+use App\Modules\Journal\Data\EntryData;
 use App\Modules\Pipeline\Data\ChangeRequestData;
 use App\Modules\Quotes\Data\QuoteData;
 use App\Modules\Websites\Data\WebsiteData;
@@ -31,7 +32,7 @@ class MonthlyReportTool extends Tool
 
     protected string $title = 'Report del mese';
 
-    protected string $description = 'Che cosa è stato fatto in un mese: incassi e spese, fatture emesse, preventivi, nuovi clienti, siti e domini, modifiche ai siti messe online. Conta solo ciò che è registrato nel gestionale.';
+    protected string $description = 'Che cosa è stato fatto in un mese: incassi e spese, fatture emesse, preventivi, nuovi clienti, siti e domini, modifiche ai siti messe online, lavori, telefonate e decisioni annotati nel diario. Conta solo ciò che è registrato nel gestionale.';
 
     public function __construct(private readonly BuildPeriodReport $report) {}
 
@@ -71,6 +72,7 @@ class MonthlyReportTool extends Tool
             'new_websites' => array_map(fn (WebsiteData $website): array => ['name' => $website->name, 'host' => $website->host, 'url' => Present::link($website->reference())], $report->newWebsites),
             'new_domains' => array_map(fn (DomainData $domain): array => ['name' => $domain->name, 'url' => Present::link($domain->reference())], $report->newDomains),
             'changes_online' => array_map(fn (ChangeRequestData $change): array => ['client' => $change->clientName, 'website' => $change->websiteName, 'request' => mb_strimwidth($change->requestText, 0, 200, '…'), 'url' => Present::link($change->reference())], $report->changesDeployed),
+            'journal' => array_map(fn (EntryData $entry): array => Present::journalEntry($entry), $report->journal),
         ]);
     }
 }

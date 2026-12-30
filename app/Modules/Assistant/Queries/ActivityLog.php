@@ -15,6 +15,7 @@ use App\Modules\Invoicing\Queries\Invoices;
 use App\Modules\Invoicing\Queries\PaymentRequests;
 use App\Modules\Invoicing\Queries\RecurringInvoices;
 use App\Modules\Invoicing\Queries\SupplierInvoices;
+use App\Modules\Journal\Queries\Journal;
 use App\Modules\Leads\Queries\Leads;
 use App\Modules\Pipeline\Queries\ChangeRequests;
 use App\Modules\Quotes\Queries\Quotes;
@@ -44,6 +45,7 @@ final readonly class ActivityLog
         private Leads $leads,
         private Bookings $bookings,
         private ChangeRequests $changeRequests,
+        private Journal $journal,
     ) {}
 
     /**
@@ -78,6 +80,7 @@ final readonly class ActivityLog
             ...$this->leads->forContact($contactId),
             ...$this->bookings->forContact($contactId),
             ...$this->changeRequests->forContact($contactId),
+            ...$this->journal->forContact($contactId, self::ALL),
         ];
 
         foreach ($records as $record) {
