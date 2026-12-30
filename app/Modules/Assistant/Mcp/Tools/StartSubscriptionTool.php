@@ -31,7 +31,7 @@ class StartSubscriptionTool extends Tool
 
     protected string $title = 'Avvia il canone di un sito';
 
-    protected string $description = 'Avvia il canone di un sito: a ogni scadenza il gestionale prepara una fattura in bozza, che il titolare controlla ed emette. Non emette e non invia nulla. Un sito ha un solo canone.';
+    protected string $description = 'Avvia il canone di un sito: a ogni scadenza il gestionale prepara una fattura in bozza, che il titolare controlla ed emette. Non emette e non invia nulla. Un sito ha un solo canone. Prima di creare proponi anche: giorni per pagare.';
 
     public function __construct(
         private readonly StartSubscription $start,

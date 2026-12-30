@@ -26,7 +26,7 @@ class CreateQuoteTool extends Tool
 
     protected string $title = 'Crea un preventivo';
 
-    protected string $description = 'Crea un preventivo in bozza e gli assegna il numero. Non lo invia: il titolare lo controlla e lo invia dal pannello. Ogni riga ha un servizio del listino (service_id) oppure descrizione e prezzo.';
+    protected string $description = 'Crea un preventivo in bozza e gli assegna il numero. Non lo invia: il titolare lo controlla e lo invia dal pannello. Ogni riga ha un servizio del listino (service_id) oppure descrizione e prezzo. Prima di creare proponi anche: validità e note per il cliente.';
 
     public function __construct(
         private readonly CreateQuote $create,

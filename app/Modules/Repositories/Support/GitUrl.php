@@ -41,4 +41,24 @@ final class GitUrl
 
         return mb_strtolower($parts['host']);
     }
+
+    /**
+     * What two addresses of the same repository share, whatever their form
+     * (https or SSH, with or without ".git"): the host and the path. Null
+     * when the string is not a repository address.
+     */
+    public static function key(string $url): ?string
+    {
+        $url = trim($url);
+        $host = self::host($url);
+
+        if ($host === null) {
+            return null;
+        }
+
+        $path = str_contains($url, '://') ? (string) parse_url($url, PHP_URL_PATH) : substr($url, (int) strpos($url, ':') + 1);
+        $path = (string) preg_replace('/\.git$/', '', trim(mb_strtolower($path), '/'));
+
+        return $host.'/'.$path;
+    }
 }

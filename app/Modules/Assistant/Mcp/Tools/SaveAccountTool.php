@@ -29,7 +29,7 @@ class SaveAccountTool extends Tool
 
     protected string $title = 'Crea o corregge un conto';
 
-    protected string $description = 'Crea un conto della cassa, oppure ne corregge uno se passi account_id: cambiano solo i campi indicati. Un conto non si elimina, si disattiva.';
+    protected string $description = 'Crea un conto della cassa, oppure ne corregge uno se passi account_id: cambiano solo i campi indicati. Un conto non si elimina, si disattiva. Prima di creare proponi anche: IBAN.';
 
     private const array BLANK = ['name' => null, 'type' => null, 'iban' => null, 'currency' => 'EUR', 'opening_balance' => null, 'opened_on' => null, 'is_active' => true];
 
@@ -49,7 +49,7 @@ class SaveAccountTool extends Tool
             'type' => $schema->string()->enum(array_column(AccountType::cases(), 'value'))->description('bank: conto bancario. card: carta. cash: contanti. Obbligatorio per un nuovo conto.'),
             'opening_balance' => $schema->string()->description('Saldo in euro alla data opened_on, es. "1250.00". Chiedilo: da qui parte ogni saldo. Obbligatorio per un nuovo conto.'),
             'opened_on' => $schema->string()->description('Da quando il conto è seguito, YYYY-MM-DD. Nessun movimento può essere precedente. Obbligatorio per un nuovo conto.'),
-            'iban' => $schema->string(),
+            'iban' => $schema->string()->description('Facoltativo, ma chiedilo sempre per un conto bancario.'),
             'is_active' => $schema->boolean(),
         ];
     }

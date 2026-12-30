@@ -23,6 +23,17 @@ final readonly class Repositories
     }
 
     /**
+     * A client's repositories, those linked only to one of their websites included.
+     *
+     * @param  list<int>  $websiteIds  the client's websites
+     * @return list<RepositoryData>
+     */
+    public function forContactAndWebsites(int $contactId, array $websiteIds): array
+    {
+        return $this->map(Repository::query()->where('contact_id', $contactId)->orWhereIn('website_id', $websiteIds)->orderBy('name')->get()->all());
+    }
+
+    /**
      * @param  list<int>  $ids
      * @return array<int, RepositoryData> keyed by id
      */

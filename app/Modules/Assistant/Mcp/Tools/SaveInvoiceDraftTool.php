@@ -36,7 +36,7 @@ class SaveInvoiceDraftTool extends Tool
 
     protected string $title = 'Prepara una fattura in bozza';
 
-    protected string $description = 'Crea una fattura in bozza, senza numero, oppure ne corregge una se passi invoice_id: cambiano solo i campi indicati, e le righe, se passate, sostituiscono tutte quelle presenti. Non emette e non invia nulla. Una fattura emessa non si modifica più.';
+    protected string $description = 'Crea una fattura in bozza, senza numero, oppure ne corregge una se passi invoice_id: cambiano solo i campi indicati, e le righe, se passate, sostituiscono tutte quelle presenti. Non emette e non invia nulla. Una fattura emessa non si modifica più. Prima di creare proponi anche: giorni per pagare e note per il cliente.';
 
     public function __construct(
         private readonly CreateDraft $create,

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Assistant\Mcp\Tools;
 
+use App\Kernel\Dates\Frequency;
 use App\Modules\Assistant\Actions\RegisterClient;
 use App\Modules\Assistant\Data\ClientRegistration;
 use App\Modules\Assistant\Support\Present;
 use App\Modules\Assistant\Support\Rules;
 use App\Support\Shape;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -23,7 +25,7 @@ class RegisterClientTool extends Tool
 
     protected string $title = 'Registra un cliente';
 
-    protected string $description = 'Registra in un solo passaggio un cliente con il suo sito e il suo dominio, già collegati tra loro. Per aggiungere un sito o un dominio a un cliente già presente, passa contact_id al posto di contact. O va tutto a buon fine, o non viene registrato nulla.';
+    protected string $description = 'Registra in un solo passaggio un cliente con il suo sito, il suo dominio e il suo repository, già collegati tra loro. Per aggiungerli a un cliente già presente, passa contact_id al posto di contact. O va tutto a buon fine, o non viene registrato nulla. Prima di creare proponi anche: email, telefono, dati per la fattura (partita IVA o codice fiscale, indirizzo, codice SdI o PEC), sito con il suo hosting (fornitore, rinnovo, costo), dominio con scadenza e registrar, repository del sito.';
 
     public function __construct(private readonly RegisterClient $register) {}
 
@@ -52,11 +54,15 @@ class RegisterClientTool extends Tool
                 'province' => $schema->string()->description('Sigla, es. MI.'),
                 'country' => $schema->string()->description('Codice a due lettere, IT se assente.'),
                 'notes' => $schema->string(),
-            ])->description('I dati di un nuovo cliente. Lascia fuori quelli che non conosci.'),
+            ])->description('I dati di un nuovo cliente. Lascia fuori quelli che il titolare non ti dà.'),
             'website' => $schema->object([
                 'url' => $schema->string()->description('Indirizzo completo, con https://.')->required(),
                 'name' => $schema->string()->description('Se assente, il nome del cliente.'),
                 'hosting_provider' => $schema->string(),
+                'hosting_renews_on' => $schema->string()->description('Prossimo rinnovo che paga lo studio, YYYY-MM-DD.'),
+                'hosting_frequency' => $schema->string()->enum(array_column(Frequency::cases(), 'value'))->description('Ogni quanto lo studio paga il rinnovo.'),
+                'hosting_cost' => $schema->string()->description('Quanto costa il rinnovo allo studio, in euro. Non è il prezzo per il cliente. Richiede rinnovo e cadenza.'),
+                'hosting_account_id' => $schema->integer()->description('Conto da cui si paga il rinnovo, da list_accounts.'),
                 'uptime_enabled' => $schema->boolean()->description('Controlla che il sito sia raggiungibile. Attivo se assente.'),
                 'notes' => $schema->string(),
             ]),
@@ -69,6 +75,12 @@ class RegisterClientTool extends Tool
                 'renewal_cost' => $schema->string()->description('Costo del rinnovo in euro, es. "12.50".'),
                 'notes' => $schema->string(),
             ]),
+            'repository' => $schema->object([
+                'url' => $schema->string()->description('Indirizzo https://… o git@host:…, senza token o password.')->required(),
+                'name' => $schema->string()->description('Se assente, quello nell\'indirizzo.'),
+                'default_branch' => $schema->string()->description('main se assente.'),
+                'notes' => $schema->string(),
+            ])->description('Il repository del codice, collegato al cliente e al sito registrato qui. Per un sito già presente usa save_repository.'),
             'allow_homonym' => $schema->boolean()->description('Solo se il titolare conferma che il nuovo cliente non è quello omonimo già presente.'),
         ];
     }
@@ -84,6 +96,10 @@ class RegisterClientTool extends Tool
             'website.url' => ['required_with:website', 'string', 'max:255'],
             'website.name' => ['nullable', 'string', 'max:200'],
             'website.hosting_provider' => ['nullable', 'string', 'max:200'],
+            'website.hosting_renews_on' => ['nullable', Rules::DATE],
+            'website.hosting_frequency' => ['nullable', Rule::enum(Frequency::class)],
+            'website.hosting_cost' => ['nullable', 'string', Rules::AMOUNT],
+            'website.hosting_account_id' => ['nullable', 'integer'],
             'website.uptime_enabled' => ['nullable', 'boolean'],
             'website.notes' => ['nullable', 'string', 'max:2000'],
             'domain' => ['nullable', 'array'],
@@ -94,6 +110,11 @@ class RegisterClientTool extends Tool
             'domain.auto_renew' => ['nullable', 'boolean'],
             'domain.renewal_cost' => ['nullable', 'string', Rules::AMOUNT],
             'domain.notes' => ['nullable', 'string', 'max:2000'],
+            'repository' => ['nullable', 'array'],
+            'repository.url' => ['required_with:repository', 'string', 'max:500'],
+            'repository.name' => ['nullable', 'string', 'max:160'],
+            'repository.default_branch' => ['nullable', 'string', 'max:120'],
+            'repository.notes' => ['nullable', 'string', 'max:2000'],
             'allow_homonym' => ['nullable', 'boolean'],
         ], Rules::MESSAGES);
 
@@ -102,6 +123,7 @@ class RegisterClientTool extends Tool
             contact: self::section($input, 'contact'),
             website: self::section($input, 'website'),
             domain: self::section($input, 'domain'),
+            repository: self::section($input, 'repository'),
             allowHomonym: Shape::bool($input, 'allow_homonym'),
         ));
 
@@ -111,6 +133,7 @@ class RegisterClientTool extends Tool
             'missing_for_invoicing' => Present::missingForInvoicing($registered->contact),
             'website' => $registered->website === null ? null : Present::website($registered->website),
             'domain' => $registered->domain === null ? null : Present::domain($registered->domain),
+            'repository' => $registered->repository === null ? null : Present::repository($registered->repository),
         ]);
     }
 

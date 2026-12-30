@@ -24,6 +24,7 @@ use App\Modules\Assistant\Mcp\Tools\SaveExpenseTool;
 use App\Modules\Assistant\Mcp\Tools\SaveIncomeTool;
 use App\Modules\Assistant\Mcp\Tools\SaveInvoiceDraftTool;
 use App\Modules\Assistant\Mcp\Tools\SaveJournalEntryTool;
+use App\Modules\Assistant\Mcp\Tools\SaveRepositoryTool;
 use App\Modules\Assistant\Mcp\Tools\SaveServiceTool;
 use App\Modules\Assistant\Mcp\Tools\SearchContactsTool;
 use App\Modules\Assistant\Mcp\Tools\StartSubscriptionTool;
@@ -44,16 +45,18 @@ class BackofficeServer extends Server
 {
     protected string $name = 'Fast Backoffice';
 
-    protected string $version = '1.4.0';
+    protected string $version = '1.5.0';
 
     protected string $instructions = <<<'MARKDOWN'
-        Il gestionale dello studio: clienti, siti, domini, preventivi, fatture, cassa e diario. Rispondi in italiano.
+        Il gestionale dello studio: clienti, siti, domini, repository, preventivi, fatture, cassa e diario. Rispondi in italiano.
 
         - Prima di scrivere, cerca il cliente con search_contacts. Se più clienti corrispondono, chiedi quale.
+        - Prima di creare un record fermati una volta, anche se i dati obbligatori ci sono già tutti. In un solo messaggio di' che cosa registrerai, chiedi ciò che manca e proponi i campi facoltativi utili e i collegamenti possibili: la descrizione dello strumento dice quali (per esempio l'IBAN di un conto; sito, hosting, dominio e repository di un cliente). Più record insieme, un messaggio solo.
+        - Il titolare può saltarne quanti vuole: crea con ciò che ti dà e non richiedere ciò che ha saltato. Non chiedere ciò che ha già detto o che puoi leggere. Se ti dice di procedere senza domande, crea e di' alla fine che cosa è rimasto vuoto. Per il diario non serve chiedere.
         - Non inventare prezzi, date, partite IVA o scadenze: se manca un dato necessario, chiedilo. I prezzi li decide il titolare; list_services dà quelli del listino.
         - Un cliente non si segna "in ritardo": il ritardo risulta da scadenze e incassi. late_payments dice chi lo è oggi. Se il titolare segnala un ritardo che lì non compare, spiega perché (fattura non emessa, non ancora scaduta o già incassata).
         - "Segna la fattura come saldata" si fa con record_payment: servono la data e il conto su cui è arrivato il denaro.
-        - Lavora da qui e non mandare il titolare nel pannello per ciò che uno strumento sa fare: conti, listino, clienti, siti, domini, canoni, preventivi e fatture in bozza, entrate e spese.
+        - Lavora da qui e non mandare il titolare nel pannello per ciò che uno strumento sa fare: conti, listino, clienti, siti, domini, repository, canoni, preventivi e fatture in bozza, entrate e spese.
         - Il denaro arrivato per una fattura del gestionale si registra con record_payment, quello senza fattura con save_income.
         - Le fatture il titolare le emette a mano sul portale dell'Agenzia, entro 12 giorni dall'incasso. Dopo una entrata semplice digli il termine; invoices_to_issue dice che cosa manca. Quando ti dà numero e data, segnala con mark_income_invoiced: non dedurli.
         - Il canone di un sito si avvia con start_subscription e prepara solo bozze. Un servizio del listino da solo non fattura nulla.
@@ -77,6 +80,7 @@ class BackofficeServer extends Server
         UpdateClientTool::class,
         UpdateWebsiteTool::class,
         UpdateDomainTool::class,
+        SaveRepositoryTool::class,
         StartSubscriptionTool::class,
         UpdateSubscriptionTool::class,
         StopSubscriptionTool::class,
