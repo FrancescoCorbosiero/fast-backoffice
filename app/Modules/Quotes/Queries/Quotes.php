@@ -13,6 +13,23 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class Quotes
 {
     /**
+     * @return list<QuoteData> written in the period, oldest first
+     */
+    public function issuedBetween(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->map(Quote::query()->whereBetween('issued_on', [$from->toDateString(), $to->toDateString()])->orderBy('issued_on')->orderBy('id')->get()->all());
+    }
+
+    /**
+     * @return list<QuoteData> accepted in the period, oldest first
+     */
+    public function acceptedBetween(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->map(Quote::query()->where('status', QuoteStatus::Accepted->value)
+            ->whereBetween('decided_on', [$from->toDateString(), $to->toDateString()])->orderBy('decided_on')->orderBy('id')->get()->all());
+    }
+
+    /**
      * Unanswered and still valid on the day, soonest to expire first.
      *
      * @return list<QuoteData>

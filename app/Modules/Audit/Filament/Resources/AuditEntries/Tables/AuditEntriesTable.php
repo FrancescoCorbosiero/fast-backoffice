@@ -54,7 +54,7 @@ class AuditEntriesTable
             ->columns([
                 TextColumn::make('created_at')->label('Quando')->dateTime('d/m/Y H:i:s')->sortable(),
                 TextColumn::make('actor_id')->label('Autore')
-                    ->formatStateUsing(fn (): string => 'titolare')
+                    ->formatStateUsing(fn (AuditEntry $record): string => $record->channel === null ? 'titolare' : 'titolare, con '.$record->channel->label())
                     ->placeholder('sistema'),
                 TextColumn::make('action')->label('Azione')->searchable(),
                 TextColumn::make('subject')->label('Oggetto')->searchable()->placeholder('—')

@@ -108,10 +108,11 @@ Files come back from the bucket as they are (versioning covers deletions). The p
 - **Audit**: Sistema › Audit, every fiscal and settings change.
 - **Maintenance mode**: `bin/prod artisan down --secret=<word>`, and `bin/prod artisan up` to end it.
 - **Health**: `GET /up` (used by uptime monitors).
+- **Claude**: turning the connector on and off is in [assistant.md §4](assistant.md). Cut it off at once: `bin/prod artisan assistant:disconnect`.
 
 ## 6. Secrets
 
-Only in `.env.production` on the server, never in the repository or the database: `APP_KEY`, database password, S3 keys, PEC password, AWS keys, Cal.com secret, `ANTHROPIC_API_KEY`; the pipeline's deploy key as a file under `docker/secrets/` (in `.gitignore`). The worker gets only what it needs (`docker-compose.prod.yml`), and hands its children an allowlisted environment (docs/pipeline.md §3). `.env.production` is in `.gitignore`. The images carry none of them (`.dockerignore`). Rotating a key: change it in `.env.production`, then `bin/prod up`: it recreates exactly the containers that use what changed, and the entrypoint re-caches configuration on start. A container reads `.env.production` only when it is created, so `docker compose restart` keeps the old values; `bin/prod status` shows anything still running with an older file.
+Only in `.env.production` on the server, never in the repository or the database: `APP_KEY`, database password, S3 keys, PEC password, AWS keys, Cal.com secret, `ANTHROPIC_API_KEY`, the connector's `PASSPORT_PRIVATE_KEY`; the pipeline's deploy key as a file under `docker/secrets/` (in `.gitignore`). The worker gets only what it needs (`docker-compose.prod.yml`), and hands its children an allowlisted environment (docs/pipeline.md §3). `.env.production` is in `.gitignore`. The images carry none of them (`.dockerignore`). Rotating a key: change it in `.env.production`, then `bin/prod up`: it recreates exactly the containers that use what changed, and the entrypoint re-caches configuration on start. A container reads `.env.production` only when it is created, so `docker compose restart` keeps the old values; `bin/prod status` shows anything still running with an older file.
 
 ## 7. Toolchain
 

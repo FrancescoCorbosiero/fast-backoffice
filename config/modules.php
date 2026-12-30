@@ -22,6 +22,7 @@ return [
         3 => ['Websites', 'Domains', 'Repositories'],
         4 => ['Leads', 'Calendar', 'Mail'],
         5 => ['Pipeline'],
+        6 => ['Assistant'],
     ],
 
     /*

@@ -25,6 +25,7 @@ return [
     App\Modules\Calendar\CalendarServiceProvider::class,
     App\Modules\Mail\MailServiceProvider::class,
     App\Modules\Pipeline\PipelineServiceProvider::class,
+    App\Modules\Assistant\AssistantServiceProvider::class,
     App\Providers\Filament\AdminPanelProvider::class,
     App\Providers\HorizonServiceProvider::class,
 ];

@@ -45,6 +45,12 @@ return [
             'provider' => 'users',
         ],
 
+        // The assistant's connector (docs/assistant.md): the owner, by an OAuth token.
+        'api' => [
+            'driver' => 'passport',
+            'provider' => 'users',
+        ],
+
         // The client portal (design.md §4.2, Pipeline): clients sign in with
         // an e-mailed link; the provider resolves them from Contacts.
         'portal' => [

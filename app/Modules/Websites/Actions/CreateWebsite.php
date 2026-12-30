@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\Modules\Websites\Actions;
 
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Cash\Queries\Accounts;
 use App\Modules\Contacts\Queries\FindContact;
 use App\Modules\Websites\Data\WebsiteData;
 use App\Modules\Websites\Data\WebsiteInput;
 use App\Modules\Websites\Enums\WebsiteStatus;
 use App\Modules\Websites\Models\Website;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Validation\ValidationException;
 
 final readonly class CreateWebsite
 {
     public function __construct(
+        private ConnectionInterface $db,
         private FindContact $contacts,
         private Accounts $accounts,
+        private RecordAuditEntry $audit,
     ) {}
 
     /**
@@ -26,9 +30,12 @@ final readonly class CreateWebsite
     {
         $this->validate($input);
 
-        $website = Website::query()->create([...self::attributes($input), 'status' => WebsiteStatus::Active]);
+        return $this->db->transaction(function () use ($input): WebsiteData {
+            $data = Website::query()->create([...self::attributes($input), 'status' => WebsiteStatus::Active])->toData();
+            $this->audit->record('websites.website.created', $data->reference(), ['name' => $data->name, 'host' => $data->host]);
 
-        return $website->toData();
+            return $data;
+        });
     }
 
     /**

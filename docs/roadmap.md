@@ -115,6 +115,16 @@ Notes: layer 5 is `Pipeline`. The first draft put the repository URL on the webs
 
 Photos (docs/pipeline.md §10): no image tool exists in the images (GD only, which always re-encodes; no exif extension in production), so JPEG, PNG and WebP are cleaned by editing their bytes in PHP (`Pipeline\Support\Images`), never decoding a pixel; an orientation other than 1 survives as a 26-byte EXIF with the one tag. AVIF and HEIC are refused with "esportala in JPEG". They live on the `pipeline_uploads` volume rather than in Files, because the worker never holds S3 credentials, and are mirrored by the backup. Beyond the brief: 90 MB per request in all (the portal posts every photo at once and Cloudflare stops bodies over 100 MB), 50 megapixels, "Ripeti richiesta" copying the photos, `change_requests.finished_at` as the retention clock (a contact merge rewrites `updated_at`), `.git/info/exclude` naming the folder for the run so a bulk `git add` can't commit the photos (hence `git add -f` in the recipe). Found on the way and fixed, test first: the path gate read git's listings without `-z`, so any path with an accent was refused. Still to **verify** on a real repository: Read on photos over the API's 5 MB and 8000 px (if the CLI doesn't shrink them, viewing copies passed with `--add-dir` are the follow-up), `git mv` into a folder the agent made by writing a file, the volume's first mount and the photos' mirror and restore drill.
 
+## Phase 10 — Assistant
+
+- [x] `Assistant` module (layer 6): an MCP server at `/mcp`, off until `ASSISTANT_ENABLED=true`
+- [x] OAuth for the owner through Passport, only towards Claude; `assistant:keys`, `assistant:disconnect`
+- [x] Tools for five requests: register a client with website and domain, the month's report, a draft quote, who is late, an invoice paid
+- [x] The audit trail says what came through Claude; creating a quote, a website or a domain is now recorded, from the panel too
+- [ ] Connect it from Claude on the production server, and walk the five requests
+
+Notes: `laravel/mcp` and `laravel/passport` were added. Claude may call any tool without asking, so what can't be undone is not a tool ([assistant.md §1](assistant.md)). The whole flow (registration, approval, token, call, renewal) is tested against the app, but not yet with Claude itself.
+
 ## Journeys
 
 The phases built the modules; this pass walks the screens as the owner does and puts the next step one click away. Every entry comes with its tests.

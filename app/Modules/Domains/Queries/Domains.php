@@ -16,6 +16,15 @@ final readonly class Domains
     }
 
     /**
+     * @return list<DomainData> added in the period, oldest first
+     */
+    public function createdBetween(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return array_values(Domain::query()->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])->orderBy('created_at')->orderBy('id')->get()
+            ->map(fn (Domain $domain): DomainData => $domain->toData())->all());
+    }
+
+    /**
      * @return list<DomainData> soonest to expire first
      */
     public function active(): array
