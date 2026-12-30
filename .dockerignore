@@ -5,6 +5,7 @@
 .env
 .env.*
 docker/secrets
+backups
 auth.json
 storage/*.key
 
