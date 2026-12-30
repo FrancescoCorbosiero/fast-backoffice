@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Invoicing\Data;
 
 use App\Kernel\Dates\Frequency;
+use App\Kernel\Money\Money;
 use App\Kernel\Reference;
 use Carbon\CarbonImmutable;
 
@@ -25,7 +26,21 @@ final readonly class RecurringInvoiceData
         public int $paymentTermsDays,
         public bool $autoIssue,
         public bool $isActive,
+        public ?string $notes = null,
     ) {}
+
+    /**
+     * What one cycle comes to, before VAT, contributions and stamp duty.
+     */
+    public function net(): Money
+    {
+        $net = null;
+        foreach ($this->lines as $line) {
+            $net = $net === null ? $line->net() : $net->plus($line->net());
+        }
+
+        return $net ?? Money::zero();
+    }
 
     public function reference(): Reference
     {

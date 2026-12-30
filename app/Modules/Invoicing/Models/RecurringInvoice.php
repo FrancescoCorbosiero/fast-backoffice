@@ -101,6 +101,7 @@ class RecurringInvoice extends Model
             paymentTermsDays: $this->payment_terms_days,
             autoIssue: $this->auto_issue,
             isActive: $this->is_active,
+            notes: $this->notes,
         );
     }
 }

@@ -6,6 +6,7 @@ namespace App\Modules\Assistant\Support;
 
 use App\Kernel\Money\Money;
 use App\Kernel\Reference;
+use App\Modules\Audit\Data\AuditEntryData;
 use App\Modules\Cash\Data\AccountData;
 use App\Modules\Cash\Data\CategoryTotal;
 use App\Modules\Cash\Data\MovementData;
@@ -13,6 +14,7 @@ use App\Modules\Catalog\Data\ServiceData;
 use App\Modules\Contacts\Data\ContactData;
 use App\Modules\Domains\Data\DomainData;
 use App\Modules\Invoicing\Data\InvoiceData;
+use App\Modules\Invoicing\Data\RecurringInvoiceData;
 use App\Modules\Invoicing\Enums\DocumentType;
 use App\Modules\Invoicing\Enums\InvoiceStatus;
 use App\Modules\Quotes\Data\QuoteData;
@@ -27,13 +29,20 @@ use Carbon\CarbonImmutable;
 final readonly class Present
 {
     private const array PATHS = [
-        'contact' => 'contacts',
-        'website' => 'websites',
-        'domain' => 'domains',
-        'invoice' => 'invoices',
-        'quote' => 'quotes',
-        'payment_request' => 'payment-requests',
-        'change_request' => 'change-requests',
+        'contact' => 'contacts/{id}',
+        'website' => 'websites/{id}',
+        'domain' => 'domains/{id}',
+        'invoice' => 'invoices/{id}',
+        'recurring_invoice' => 'recurring-invoices/{id}/edit',
+        'supplier_invoice' => 'supplier-invoices/{id}',
+        'quote' => 'quotes/{id}',
+        'payment_request' => 'payment-requests/{id}',
+        'change_request' => 'change-requests/{id}',
+        'cash_account' => 'cash/accounts/{id}/edit',
+        'cash_movement' => 'cash/movements/{id}/edit',
+        'service' => 'catalog', // the services share one page
+        'lead' => 'leads/{id}',
+        'booking' => 'bookings/{id}',
     ];
 
     public static function money(Money $amount): string
@@ -45,7 +54,7 @@ final readonly class Present
     {
         $path = self::PATHS[$reference->type] ?? null;
 
-        return $path === null ? null : url("/admin/{$path}/{$reference->key}");
+        return $path === null ? null : url('/admin/'.str_replace('{id}', $reference->key, $path));
     }
 
     /**
@@ -90,6 +99,7 @@ final readonly class Present
             'opened_on' => $account->openedOn->toDateString(),
             'is_active' => $account->isActive,
             'balance' => self::money($account->balance),
+            'url' => self::link(Reference::to('cash_account', $account->id)),
         ];
     }
 
@@ -106,24 +116,27 @@ final readonly class Present
             'vat_percent' => $service->vatRate->toPercentString(),
             'cadence' => $service->cadence?->value,
             'is_active' => $service->isActive,
+            'url' => self::link(Reference::to('service', $service->id)),
         ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    public static function expense(MovementData $expense, ?string $account, ?string $category): array
+    public static function movement(MovementData $movement, ?string $account, ?string $category): array
     {
         return [
-            'id' => $expense->id,
-            'description' => $expense->description,
-            'amount' => self::money($expense->amount),
-            'occurred_on' => $expense->occurredOn->toDateString(),
+            'id' => $movement->id,
+            'description' => $movement->description,
+            'amount' => self::money($movement->amount),
+            'occurred_on' => $movement->occurredOn->toDateString(),
             'account' => $account,
             'category' => $category,
-            'contact_id' => $expense->contactId,
-            'notes' => $expense->notes,
-            'can_be_corrected_here' => ! $expense->isAllocated(),
+            'contact_id' => $movement->contactId,
+            'notes' => $movement->notes,
+            'counts_as_revenue' => $movement->isTaxable,
+            'can_be_corrected_here' => ! $movement->isAllocated(),
+            'url' => self::link($movement->reference()),
         ];
     }
 
@@ -142,9 +155,49 @@ final readonly class Present
             'hosting_renews_on' => $website->hostingRenewsOn?->toDateString(),
             'hosting_frequency' => $website->hostingFrequency?->value,
             'hosting_cost' => $website->hostingCost === null ? null : self::money($website->hostingCost),
+            'has_subscription' => $website->subscriptionId !== null,
             'is_up' => $website->isUp,
             'notes' => $website->notes,
             'url' => self::link($website->reference()),
+        ];
+    }
+
+    /**
+     * A website's recurring invoice.
+     *
+     * @return array<string, mixed>
+     */
+    public static function subscription(RecurringInvoiceData $schedule): array
+    {
+        return [
+            'is_active' => $schedule->isActive,
+            'net_per_invoice' => self::money($schedule->net()),
+            'frequency' => $schedule->frequency->value,
+            'next_invoice_on' => $schedule->isActive ? $schedule->nextIssueOn->toDateString() : null,
+            'last_invoice_on' => $schedule->lastIssuedOn?->toDateString(),
+            'payment_terms_days' => $schedule->paymentTermsDays,
+            'issues_by_itself' => $schedule->autoIssue,
+            'lines' => Lines::present($schedule->lines),
+            'url' => self::link($schedule->reference()),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function auditEntry(AuditEntryData $entry): array
+    {
+        return [
+            'at' => $entry->createdAt->format('Y-m-d H:i'),
+            'by' => match (true) {
+                $entry->channel !== null => 'titolare, con '.$entry->channel->label(),
+                $entry->actorId !== null => 'titolare, dal pannello',
+                default => 'sistema',
+            },
+            'action' => $entry->action,
+            'subject' => $entry->subject,
+            'details' => $entry->details,
+            'url' => $entry->subject === null ? null : self::link(Reference::fromString($entry->subject)),
         ];
     }
 

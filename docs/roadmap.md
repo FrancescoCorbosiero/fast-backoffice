@@ -122,6 +122,7 @@ Photos (docs/pipeline.md §10): no image tool exists in the images (GD only, whi
 - [x] Tools for five requests: register a client with website and domain, the month's report, a draft quote, who is late, an invoice paid
 - [x] The audit trail says what came through Claude; creating a quote, a website or a domain is now recorded, from the panel too
 - [x] Tools to correct what was registered, so the panel stays closed: accounts, the listino, clients, websites, domains, draft quotes and invoices, expenses; the use cases behind them now write to the audit trail, from the panel too
+- [x] A website's subscription, income without an invoice, and the audit trail by period and contact, from Claude
 - [x] Connect it from Claude on the production server
 - [ ] Walk the five requests there with real data
 - [ ] Confirm issuing, sending and deleting without opening the panel

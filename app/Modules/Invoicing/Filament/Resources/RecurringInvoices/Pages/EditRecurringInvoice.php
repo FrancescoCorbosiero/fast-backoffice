@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Invoicing\Filament\Resources\RecurringInvoices\Pages;
 
+use App\Modules\Invoicing\Actions\UpdateRecurringInvoice;
+use App\Modules\Invoicing\Data\RecurringInvoiceInput;
 use App\Modules\Invoicing\Filament\Components\LinesSchema;
 use App\Modules\Invoicing\Filament\Resources\RecurringInvoices\RecurringInvoiceResource;
 use App\Modules\Invoicing\Models\RecurringInvoice;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
+use LogicException;
 
 class EditRecurringInvoice extends EditRecord
 {
@@ -21,17 +25,15 @@ class EditRecurringInvoice extends EditRecord
         return $data;
     }
 
-    protected function mutateFormDataBeforeSave(array $data): array
+    protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        $data = LinesSchema::toInput($data);
-        $record = $this->getRecord();
-
-        // A schedule that hasn't issued yet follows its new first date.
-        if ($record instanceof RecurringInvoice && $record->last_issued_on === null && isset($data['started_on'])) {
-            $data['next_issue_on'] = $data['started_on'];
+        if (! $record instanceof RecurringInvoice) {
+            throw new LogicException('The page edits recurring invoices.');
         }
 
-        return $data;
+        app(UpdateRecurringInvoice::class)->update($record->id, RecurringInvoiceInput::fromArray(LinesSchema::toInput($data)), (bool) ($data['is_active'] ?? true));
+
+        return $record->refresh();
     }
 
     protected function getRedirectUrl(): string

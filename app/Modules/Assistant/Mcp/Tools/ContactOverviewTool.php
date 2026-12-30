@@ -10,6 +10,7 @@ use App\Modules\Domains\Data\DomainData;
 use App\Modules\Domains\Queries\Domains;
 use App\Modules\Invoicing\Data\InvoiceData;
 use App\Modules\Invoicing\Queries\Invoices;
+use App\Modules\Invoicing\Queries\RecurringInvoices;
 use App\Modules\Quotes\Data\QuoteData;
 use App\Modules\Quotes\Queries\Quotes;
 use App\Modules\Websites\Data\WebsiteData;
@@ -31,7 +32,7 @@ class ContactOverviewTool extends Tool
 
     protected string $title = 'Scheda cliente';
 
-    protected string $description = 'Tutto su un cliente: anagrafica, siti, domini, ultimi preventivi e ultime fatture.';
+    protected string $description = 'Tutto su un cliente: anagrafica, siti con il canone, domini, ultimi preventivi e ultime fatture.';
 
     public function __construct(
         private readonly FindContact $contacts,
@@ -39,6 +40,7 @@ class ContactOverviewTool extends Tool
         private readonly Domains $domains,
         private readonly Quotes $quotes,
         private readonly Invoices $invoices,
+        private readonly RecurringInvoices $schedules,
     ) {}
 
     /**
@@ -67,10 +69,20 @@ class ContactOverviewTool extends Tool
                 'address' => trim(implode(' ', array_filter([$contact->address->street, $contact->address->streetNumber, $contact->address->postcode, $contact->address->city, $contact->address->province]))),
                 'notes' => $contact->notes,
             ],
-            'websites' => array_map(fn (WebsiteData $website): array => Present::website($website), $this->websites->forContact($contact->id)),
+            'websites' => array_map(fn (WebsiteData $website): array => $this->website($website), $this->websites->forContact($contact->id)),
             'domains' => array_map(fn (DomainData $domain): array => Present::domain($domain), $this->domains->forContact($contact->id)),
             'latest_quotes' => array_map(fn (QuoteData $quote): array => Present::quote($quote, $today), $this->quotes->forContact($contact->id, 20)),
             'latest_invoices' => array_map(fn (InvoiceData $invoice): array => Present::invoice($invoice, $today), $this->invoices->forContact($contact->id, 20)),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function website(WebsiteData $website): array
+    {
+        $schedule = $website->subscriptionId === null ? null : $this->schedules->find($website->subscriptionId);
+
+        return [...Present::website($website), 'subscription' => $schedule === null ? null : Present::subscription($schedule)];
     }
 }

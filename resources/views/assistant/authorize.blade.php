@@ -24,7 +24,7 @@
     <p>Potrà:</p>
     <ul>
         <li>leggere clienti, siti, fatture, preventivi e cassa;</li>
-        <li>registrare e correggere clienti, siti, domini, conti, listino, spese e bozze di preventivi e fatture;</li>
+        <li>registrare e correggere clienti, siti, domini, canoni, conti, listino, entrate, spese e bozze di preventivi e fatture;</li>
         <li>registrare incassi.</li>
     </ul>
     <p>Non potrà emettere fatture né inviarle a SdI, inviare email ai clienti o eliminare dati.</p>

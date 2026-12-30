@@ -23,9 +23,9 @@ class ListAccountsTool extends Tool
 {
     protected string $name = 'list_accounts';
 
-    protected string $title = 'Conti e categorie di spesa';
+    protected string $title = 'Conti e categorie';
 
-    protected string $description = 'I conti con il saldo e le categorie di spesa, per sapere dove registrare un incasso o una spesa.';
+    protected string $description = 'I conti con il saldo e le categorie di entrata e di spesa, per sapere dove registrare un incasso, una entrata o una spesa.';
 
     public function __construct(
         private readonly Accounts $accounts,
@@ -48,6 +48,7 @@ class ListAccountsTool extends Tool
         return Response::structured([
             'accounts' => array_map(fn (AccountData $account): array => Present::account($account), $accounts),
             'expense_categories' => array_map(fn (CategoryData $category): array => ['id' => $category->id, 'name' => $category->name], $this->categories->active(CategoryKind::Expense)),
+            'income_categories' => array_map(fn (CategoryData $category): array => ['id' => $category->id, 'name' => $category->name], $this->categories->active(CategoryKind::Income)),
         ]);
     }
 }
