@@ -6,6 +6,7 @@ A back office for a one-person Italian web studio: clients and suppliers, quotes
 
 - [Design](docs/design.md) — scope, principles, modules, core models
 - [Electronic invoicing](docs/sdi.md) — FatturaPA, SdI over PEC, stamp duty, archiving
+- [The assistant's connector](docs/assistant.md) — how Claude works in the back office, and what it can't do
 - [Roadmap](docs/roadmap.md) — build phases and progress
 - [Lessons from hive-crm](docs/lessons-from-hive-crm.md) — what the previous version got wrong, and how this one prevents it
 

@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\Modules\Domains\Actions;
 
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Contacts\Queries\FindContact;
 use App\Modules\Domains\Data\DomainData;
 use App\Modules\Domains\Data\DomainInput;
 use App\Modules\Domains\Enums\DomainStatus;
 use App\Modules\Domains\Models\Domain;
 use App\Modules\Websites\Queries\Websites;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Validation\ValidationException;
 
 final readonly class CreateDomain
 {
     public function __construct(
+        private ConnectionInterface $db,
         private FindContact $contacts,
         private Websites $websites,
+        private RecordAuditEntry $audit,
     ) {}
 
     /**
@@ -26,7 +30,12 @@ final readonly class CreateDomain
     {
         $this->validate($input);
 
-        return Domain::query()->create([...self::attributes($input), 'status' => DomainStatus::Active])->toData();
+        return $this->db->transaction(function () use ($input): DomainData {
+            $data = Domain::query()->create([...self::attributes($input), 'status' => DomainStatus::Active])->toData();
+            $this->audit->record('domains.domain.created', $data->reference(), ['name' => $data->name, 'expires_on' => $data->expiresOn->toDateString()]);
+
+            return $data;
+        });
     }
 
     /**

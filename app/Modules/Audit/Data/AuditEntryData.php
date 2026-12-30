@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Audit\Data;
 
+use App\Modules\Audit\Enums\AuditChannel;
 use Carbon\CarbonImmutable;
 
 final readonly class AuditEntryData
@@ -18,5 +19,6 @@ final readonly class AuditEntryData
         public ?string $subject,
         public array $details,
         public CarbonImmutable $createdAt,
+        public ?AuditChannel $channel = null,
     ) {}
 }

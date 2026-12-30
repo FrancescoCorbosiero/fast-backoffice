@@ -7,10 +7,20 @@ namespace App\Modules\Contacts\Queries;
 use App\Modules\Contacts\Data\ContactData;
 use App\Modules\Contacts\Enums\ContactRole;
 use App\Modules\Contacts\Models\Contact;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 final readonly class SearchContacts
 {
+    /**
+     * @return list<ContactData> added in the period, oldest first
+     */
+    public function clientsCreatedBetween(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return array_values(Contact::query()->live()->withRole(ContactRole::Client)->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])->orderBy('created_at')->orderBy('id')->get()
+            ->map(fn (Contact $contact): ContactData => $contact->toData())->all());
+    }
+
     /**
      * Name, email, VAT number or tax code containing the term, by name.
      *

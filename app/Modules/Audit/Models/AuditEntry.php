@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Audit\Models;
 
 use App\Modules\Audit\Data\AuditEntryData;
+use App\Modules\Audit\Enums\AuditChannel;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property int $id
  * @property ?int $actor_id
+ * @property ?AuditChannel $channel
  * @property string $action
  * @property ?string $subject
  * @property array<string, mixed> $details
@@ -28,6 +30,7 @@ class AuditEntry extends Model
     protected function casts(): array
     {
         return [
+            'channel' => AuditChannel::class,
             'details' => 'array',
             'created_at' => 'immutable_datetime',
         ];
@@ -42,6 +45,7 @@ class AuditEntry extends Model
             subject: $this->subject,
             details: $this->details,
             createdAt: $this->created_at,
+            channel: $this->channel,
         );
     }
 }

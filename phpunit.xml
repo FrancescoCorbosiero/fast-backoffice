@@ -24,6 +24,7 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="ASSISTANT_ENABLED" value="true"/>
         <env name="APP_KEY" value="base64:Cn3o8HfBjYDjG7xCqA0oZ9F6sZk3b3WzXx3M5xG0sVw="/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

@@ -6,8 +6,10 @@ namespace App\Modules\Audit\Actions;
 
 use App\Kernel\Reference;
 use App\Modules\Audit\Data\AuditEntryData;
+use App\Modules\Audit\Enums\AuditChannel;
 use App\Modules\Audit\Models\AuditEntry;
 use Illuminate\Contracts\Auth\Guard;
+use Illuminate\Log\Context\Repository as Context;
 use Illuminate\Support\Facades\Date;
 
 /**
@@ -17,7 +19,7 @@ use Illuminate\Support\Facades\Date;
  */
 final readonly class RecordAuditEntry
 {
-    public function __construct(private Guard $auth) {}
+    public function __construct(private Guard $auth, private Context $context) {}
 
     /**
      * @param  string  $action  dotted, module first: "settings.business_profile.saved"
@@ -27,8 +29,11 @@ final readonly class RecordAuditEntry
     {
         $actorId = $this->auth->id();
 
+        $channel = $this->context->get(AuditChannel::CONTEXT_KEY);
+
         $entry = AuditEntry::query()->create([
             'actor_id' => is_numeric($actorId) ? (int) $actorId : null,
+            'channel' => is_string($channel) ? AuditChannel::tryFrom($channel) : null,
             'action' => $action,
             'subject' => $subject?->toString(),
             'details' => $details,

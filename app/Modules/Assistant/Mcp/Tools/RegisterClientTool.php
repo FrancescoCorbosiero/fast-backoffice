@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Assistant\Mcp\Tools;
+
+use App\Modules\Assistant\Actions\RegisterClient;
+use App\Modules\Assistant\Data\ClientRegistration;
+use App\Modules\Assistant\Support\Present;
+use App\Modules\Assistant\Support\Rules;
+use App\Modules\Contacts\Data\ContactData;
+use App\Support\Shape;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\ResponseFactory;
+use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
+
+#[IsDestructive(false)]
+class RegisterClientTool extends Tool
+{
+    protected string $name = 'register_client';
+
+    protected string $title = 'Registra un cliente';
+
+    protected string $description = 'Registra in un solo passaggio un cliente con il suo sito e il suo dominio, già collegati tra loro. Per aggiungere un sito o un dominio a un cliente già presente, passa contact_id al posto di contact. O va tutto a buon fine, o non viene registrato nulla.';
+
+    public function __construct(private readonly RegisterClient $register) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'contact_id' => $schema->integer()->description('Id di un cliente già presente. In alternativa a contact.'),
+            'contact' => $schema->object([
+                'kind' => $schema->string()->enum(['company', 'individual'])->description('company: azienda, con business_name. individual: persona, con first_name e last_name.')->required(),
+                'business_name' => $schema->string()->description('Ragione sociale.'),
+                'first_name' => $schema->string(),
+                'last_name' => $schema->string(),
+                'email' => $schema->string(),
+                'phone' => $schema->string(),
+                'vat_number' => $schema->string()->description('Partita IVA.'),
+                'tax_code' => $schema->string()->description('Codice fiscale.'),
+                'sdi_code' => $schema->string()->description('Codice destinatario SdI, 7 caratteri.'),
+                'pec' => $schema->string(),
+                'street' => $schema->string()->description('Via o piazza, senza numero civico.'),
+                'street_number' => $schema->string(),
+                'postcode' => $schema->string()->description('CAP.'),
+                'city' => $schema->string(),
+                'province' => $schema->string()->description('Sigla, es. MI.'),
+                'country' => $schema->string()->description('Codice a due lettere, IT se assente.'),
+                'notes' => $schema->string(),
+            ])->description('I dati di un nuovo cliente. Lascia fuori quelli che non conosci.'),
+            'website' => $schema->object([
+                'url' => $schema->string()->description('Indirizzo completo, con https://.')->required(),
+                'name' => $schema->string()->description('Se assente, il nome del cliente.'),
+                'hosting_provider' => $schema->string(),
+                'uptime_enabled' => $schema->boolean()->description('Controlla che il sito sia raggiungibile. Attivo se assente.'),
+                'notes' => $schema->string(),
+            ]),
+            'domain' => $schema->object([
+                'name' => $schema->string()->description('Es. esempio.it, senza https://.')->required(),
+                'expires_on' => $schema->string()->description('Scadenza, YYYY-MM-DD. Chiedila se non la conosci.')->required(),
+                'registrar' => $schema->string(),
+                'registered_on' => $schema->string()->description('YYYY-MM-DD.'),
+                'auto_renew' => $schema->boolean(),
+                'renewal_cost' => $schema->string()->description('Costo del rinnovo in euro, es. "12.50".'),
+                'notes' => $schema->string(),
+            ]),
+            'allow_homonym' => $schema->boolean()->description('Solo se il titolare conferma che il nuovo cliente non è quello omonimo già presente.'),
+        ];
+    }
+
+    public function handle(Request $request): ResponseFactory
+    {
+        $input = $request->validate([
+            'contact_id' => ['nullable', 'integer'],
+            'contact' => ['nullable', 'array'],
+            'contact.kind' => ['required_with:contact', 'in:company,individual'],
+            'contact.*' => ['nullable', 'string', 'max:2000'],
+            'website' => ['nullable', 'array'],
+            'website.url' => ['required_with:website', 'string', 'max:255'],
+            'website.name' => ['nullable', 'string', 'max:200'],
+            'website.hosting_provider' => ['nullable', 'string', 'max:200'],
+            'website.uptime_enabled' => ['nullable', 'boolean'],
+            'website.notes' => ['nullable', 'string', 'max:2000'],
+            'domain' => ['nullable', 'array'],
+            'domain.name' => ['required_with:domain', 'string', 'max:253'],
+            'domain.expires_on' => ['required_with:domain', Rules::DATE],
+            'domain.registrar' => ['nullable', 'string', 'max:200'],
+            'domain.registered_on' => ['nullable', Rules::DATE],
+            'domain.auto_renew' => ['nullable', 'boolean'],
+            'domain.renewal_cost' => ['nullable', 'string', Rules::AMOUNT],
+            'domain.notes' => ['nullable', 'string', 'max:2000'],
+            'allow_homonym' => ['nullable', 'boolean'],
+        ], Rules::MESSAGES);
+
+        $registered = $this->register->register(new ClientRegistration(
+            existingContactId: isset($input['contact_id']) ? Shape::int($input, 'contact_id') : null,
+            contact: self::section($input, 'contact'),
+            website: self::section($input, 'website'),
+            domain: self::section($input, 'domain'),
+            allowHomonym: Shape::bool($input, 'allow_homonym'),
+        ));
+
+        return Response::structured([
+            'contact_created' => $registered->contactCreated,
+            'contact' => Present::contact($registered->contact),
+            'missing_for_invoicing' => self::missingForInvoicing($registered->contact),
+            'website' => $registered->website === null ? null : Present::website($registered->website),
+            'domain' => $registered->domain === null ? null : Present::domain($registered->domain),
+        ]);
+    }
+
+    /**
+     * @return list<string> what an invoice will need and the contact doesn't have yet
+     */
+    private static function missingForInvoicing(ContactData $contact): array
+    {
+        return array_values(array_filter([
+            $contact->vatNumber === null && $contact->taxCode === null ? 'partita IVA o codice fiscale' : null,
+            $contact->address->isComplete() ? null : 'indirizzo completo (via, CAP, comune, provincia)',
+        ]));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $input
+     * @return ?array<array-key, mixed>
+     */
+    private static function section(array $input, string $key): ?array
+    {
+        $section = $input[$key] ?? null;
+
+        return is_array($section) && $section !== [] ? array_filter($section, fn (mixed $value): bool => $value !== null) : null;
+    }
+}

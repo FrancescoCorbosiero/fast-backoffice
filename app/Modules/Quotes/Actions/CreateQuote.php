@@ -6,6 +6,7 @@ namespace App\Modules\Quotes\Actions;
 
 use App\Kernel\Numbering\NumberFormat;
 use App\Kernel\Numbering\NumberSequence;
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Invoicing\Data\LineInput;
 use App\Modules\Invoicing\Queries\DocumentFigures;
 use App\Modules\Quotes\Data\QuoteData;
@@ -31,6 +32,7 @@ final readonly class CreateQuote
         private ConnectionInterface $db,
         private DocumentFigures $figures,
         private NumberSequence $sequence,
+        private RecordAuditEntry $audit,
     ) {}
 
     /**
@@ -64,7 +66,10 @@ final readonly class CreateQuote
                 'notes' => $input->notes,
             ]);
 
-            return $quote->toData();
+            $data = $quote->toData();
+            $this->audit->record('quotes.quote.created', $data->reference(), ['number' => $data->numberText, 'total' => $data->total->toDecimalString(), 'customer' => $data->customerName]);
+
+            return $data;
         });
     }
 

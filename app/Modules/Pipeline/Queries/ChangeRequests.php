@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Pipeline\Queries;
 
 use App\Modules\Pipeline\Data\ChangeRequestData;
+use App\Modules\Pipeline\Enums\ChangeRequestKind;
 use App\Modules\Pipeline\Enums\ChangeRequestStatus;
 use App\Modules\Pipeline\Models\ChangeRequest;
 use Carbon\CarbonImmutable;
@@ -14,6 +15,20 @@ final readonly class ChangeRequests
     public function find(int $id): ?ChangeRequestData
     {
         return ChangeRequest::query()->with('attachments')->find($id)?->toData();
+    }
+
+    /**
+     * Clients' changes that went online in the period, oldest first.
+     *
+     * @return list<ChangeRequestData>
+     */
+    public function deployedBetween(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->map(ChangeRequest::query()->with('attachments')
+            ->where('kind', ChangeRequestKind::Change->value)
+            ->where('status', ChangeRequestStatus::Deployed->value)
+            ->whereBetween('finished_at', [$from->startOfDay(), $to->endOfDay()])
+            ->orderBy('finished_at')->orderBy('id')->get()->all());
     }
 
     /**

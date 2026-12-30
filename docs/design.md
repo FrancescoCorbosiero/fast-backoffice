@@ -58,6 +58,7 @@ These are the current stable majors (October 2026); `composer.lock` pins exact v
 ### 4.1 Layers
 
 ```
+6  Assistant        Assistant
 5  Delivery         Pipeline
 4  Growth           Leads · Calendar · Mail
 3  Managed assets   Websites · Domains · Repositories
@@ -76,7 +77,7 @@ The order inside layer 2 follows the money: a payment is a cash movement, so Inv
 
 **Files** (0). Stored files on S3-compatible storage, attached to any record by an opaque owner reference; generated PDFs and XML with checksums.
 
-**Audit** (0). The audit trail: who did what to which record, written by use cases inside their transaction (`RecordAuditEntry`), read on a screen. Issuing, sending and voiding fiscal documents and every settings change go through it. A module rather than part of the Kernel because it has a table; in layer 0 before Settings because Settings writes to it.
+**Audit** (0). The audit trail: who did what to which record, written by use cases inside their transaction (`RecordAuditEntry`), read on a screen. Issuing, sending and voiding fiscal documents and every settings change go through it. An entry also carries the channel, when the owner acted through Claude and not the panel (`AuditChannel`). A module rather than part of the Kernel because it has a table; in layer 0 before Settings because Settings writes to it.
 
 **Settings** (0). The owner's fiscal identity (the *cedente*), invoice defaults (payment terms, legal wording, stamp-duty and INPS options), numbering series and opening numbers, and the non-secret SdI channel settings.
 
@@ -106,6 +107,8 @@ The order inside layer 2 follows the money: a payment is a cash movement, so Inv
 
 **Mail** (4). Campaigns through Amazon SES: audience from Contacts' `SearchContacts::mailable` (consent respected, frozen at start), one queued job per recipient through a rate limiter with a retry budget in time, "sent" only when every recipient is final, SES events through signed SNS messages (verified, one per SNS MessageId), a bounce policy (permanent bounce or complaint: suppress; temporary: count, suppress after repeated failures), and RFC 8058 one-click unsubscribe (POST only; GET shows a page). Sender, rate and thresholds are settings; keys are env.
 
+**Assistant** (6). The connector through which Claude works in the back office: an MCP server at `/mcp` behind OAuth, off by default. It owns no business data: its tools call other modules' use cases and queries, its own use case is `RegisterClient` (contact, website and domain in one transaction), its own reads are who is late and the month's report. It sits on top because it reads from every layer. What can't be undone (issuing, sending to SdI, deploying, emailing clients) is never a tool, because Claude may call one without asking. [assistant.md](assistant.md).
+
 ### 4.3 Inside a module
 
 ```
@@ -128,6 +131,7 @@ app/Modules/{Module}/
     Console/                     artisan commands
     Http/                        controllers for the module's public routes (webhooks, the client portal)
     Auth/                        the module's own guard pieces (the portal's client user and provider)
+    Mcp/                         the MCP server and its tools (Assistant)
     Policies/                    authorization for the module's models
     Support/                     the module's private helpers that aren't adapters (the pipeline runner, prompts)
     Database/                    migrations, factories, seeders

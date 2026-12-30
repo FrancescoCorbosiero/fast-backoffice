@@ -12,6 +12,7 @@ use App\Modules\Invoicing\Enums\InvoiceStatus;
 use App\Modules\Invoicing\Models\Invoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Database\Eloquent\Builder;
 
 final readonly class Invoices
 {
@@ -21,6 +22,57 @@ final readonly class Invoices
     {
         $currency = $config->get('backoffice.currency');
         $this->currency = is_string($currency) ? $currency : 'EUR';
+    }
+
+    /**
+     * Invoices and credit notes issued in a period, drafts, rejected and void ones left out.
+     *
+     * @return list<InvoiceData> oldest first
+     */
+    public function issuedBetween(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->map(Invoice::query()
+            ->whereNotIn('status', [InvoiceStatus::Draft->value, InvoiceStatus::Void->value, InvoiceStatus::Rejected->value])
+            ->whereBetween('issued_on', [$from->toDateString(), $to->toDateString()])
+            ->orderBy('issued_on')->orderBy('id')->get()->all());
+    }
+
+    /**
+     * What issued credit notes take off these invoices: an invoice credited
+     * in full is owed nothing, though no payment was recorded.
+     *
+     * @param  list<int>  $invoiceIds
+     * @return array<int, Money> by invoice id, only those with a credit note
+     */
+    public function creditedAmounts(array $invoiceIds): array
+    {
+        $rows = Invoice::query()->toBase()
+            ->selectRaw('related_invoice_id, sum(total_cents) as total')
+            ->where('type', DocumentType::CreditNote->value)
+            ->whereIn('related_invoice_id', $invoiceIds)
+            ->whereNotIn('status', [InvoiceStatus::Draft->value, InvoiceStatus::Void->value, InvoiceStatus::Rejected->value])
+            ->groupBy('related_invoice_id')
+            ->pluck('total', 'related_invoice_id');
+
+        $credited = [];
+        foreach ($rows as $invoiceId => $total) {
+            $credited[(int) $invoiceId] = new Money(is_numeric($total) ? (int) $total : 0, $this->currency);
+        }
+
+        return $credited;
+    }
+
+    /**
+     * @param  ?string  $number  part of the number, as printed
+     * @return list<InvoiceData> newest first, drafts on top
+     */
+    public function search(?int $contactId = null, ?string $number = null, ?InvoiceStatus $status = null, int $limit = 20): array
+    {
+        return $this->map(Invoice::query()
+            ->when($contactId !== null, fn (Builder $query): Builder => $query->where('contact_id', $contactId))
+            ->when($number !== null, fn (Builder $query): Builder => $query->whereLike('number_text', '%'.$number.'%'))
+            ->when($status !== null, fn (Builder $query): Builder => $query->where('status', $status))
+            ->orderByRaw('issued_on desc nulls first')->orderByDesc('id')->limit($limit)->get()->all());
     }
 
     /**

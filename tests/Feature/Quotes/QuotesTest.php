@@ -149,7 +149,7 @@ it('keeps the PDF as sent, with the studio\'s layout, and records who was told w
         ->and(substr(app(ReadFile::class)->contents($sent->pdfFileId ?? 0), 0, 4))->toBe('%PDF')
         ->and(substr(app(RenderQuotePdf::class)->render($sent), 0, 4))->toBe('%PDF')
         ->and(RenderQuotePdf::fileName($sent))->toBe('preventivo-1-2026.pdf')
-        ->and(app(AuditTrail::class)->forSubject($sent->reference())[0]->action)->toBe('quotes.quote.sent')
+        ->and(array_column(app(AuditTrail::class)->forSubject($sent->reference()), 'action'))->toBe(['quotes.quote.created', 'quotes.quote.sent'])
         ->and(fn () => app(MarkQuoteSent::class)->mark($quote->id))->toThrow(LogicException::class);
     Event::assertDispatched(QuoteSent::class);
 });

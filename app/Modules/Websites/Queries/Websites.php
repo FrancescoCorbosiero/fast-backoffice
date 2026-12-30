@@ -6,12 +6,22 @@ namespace App\Modules\Websites\Queries;
 
 use App\Modules\Websites\Data\WebsiteData;
 use App\Modules\Websites\Models\Website;
+use Carbon\CarbonImmutable;
 
 final readonly class Websites
 {
     public function find(int $id): ?WebsiteData
     {
         return Website::query()->find($id)?->toData();
+    }
+
+    /**
+     * @return list<WebsiteData> added in the period, oldest first
+     */
+    public function createdBetween(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return array_values(Website::query()->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()])->orderBy('created_at')->orderBy('id')->get()
+            ->map(fn (Website $website): WebsiteData => $website->toData())->all());
     }
 
     /**
