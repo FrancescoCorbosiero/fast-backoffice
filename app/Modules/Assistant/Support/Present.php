@@ -26,6 +26,7 @@ use App\Modules\Quotes\Data\QuoteData;
 use App\Modules\Quotes\Enums\QuoteStatus;
 use App\Modules\Websites\Data\WebsiteData;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Route;
 
 /**
  * The records as Claude reads them: amounts as decimal strings, dates as
@@ -59,6 +60,11 @@ final readonly class Present
     public static function link(Reference $reference): ?string
     {
         $path = self::PATHS[$reference->type] ?? null;
+
+        // With the pipeline off (docs/pipeline.md §2) a request has no page.
+        if ($reference->type === 'change_request' && ! Route::has('filament.admin.resources.change-requests.view')) {
+            return null;
+        }
 
         return $path === null ? null : url('/admin/'.str_replace('{id}', $reference->key, $path));
     }

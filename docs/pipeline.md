@@ -29,8 +29,20 @@ Every transition writes an audit entry (`pipeline.change_request.<status>`) and 
 
 ## 2. Configuration (`config/pipeline.php`)
 
+**The switch.** The whole department is off unless `PIPELINE_ENABLED=true`. Off:
+
+- the panel has no Richieste di modifica, no Pipeline siti, no dashboard counters, and no pipeline section on the contact and website pages;
+- the client portal's routes don't exist (`/area-clienti/…` answers 404), so nobody can sign in, ask or approve;
+- `pipeline.deploy-approved` and `pipeline.prune-attachments` are not registered, so Attività programmate doesn't list them and `scheduling:run` refuses them. Photos are therefore kept past their 90 days while it's off;
+- `pipeline-worker` is behind the Compose profile `pipeline`: `bin/prod up` and `bin/prod deploy` don't start it and stop it when it runs (not in the middle of a request: they say so, and the next `bin/prod up` stops it).
+
+Nothing is deleted: tables, requests, photos, checkouts and jobs still in the queue stay, and a merged contact is still followed. The migrations, the month's report and the audit trail keep working. A job left in the queue runs when the pipeline is turned on again, so look at the requests "In coda" and "Approvata" before doing it. The pipeline receives no webhook, so there is nothing to turn off on GitHub or elsewhere; a deploy key on the clients' repositories stays valid until it's removed there.
+
+Turning it on or off: change `PIPELINE_ENABLED` in `.env.production`, then `bin/prod deploy --no-pull` (a plain `up` would start the worker from an image built before it was turned off). `bin/prod status` says which it is.
+
 | Key | Env | Meaning |
 |---|---|---|
+| `enabled` | `PIPELINE_ENABLED` | The switch above (default `false`; `true` in tests) |
 | `workspace_root` | `PIPELINE_WORKSPACE_ROOT` | Checkouts, one folder per website id (default `storage/app/pipeline`) |
 | `preview_root` | `PIPELINE_PREVIEW_ROOT` | Built previews, one folder per request slug (default `storage/app/previews`) |
 | `preview_domain` | `PIPELINE_PREVIEW_DOMAIN` | Previews are served at `https://<slug>.<domain>` (§5) |
