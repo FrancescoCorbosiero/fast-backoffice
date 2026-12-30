@@ -36,6 +36,17 @@ abstract class ListMovementsTool extends Tool
     abstract protected function direction(): Direction;
 
     /**
+     * What only one of the two lists says about its movements.
+     *
+     * @param  list<MovementData>  $movements
+     * @return array<int, array<string, mixed>> by movement id
+     */
+    protected function details(array $movements): array
+    {
+        return [];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function schema(JsonSchema $schema): array
@@ -61,13 +72,16 @@ abstract class ListMovementsTool extends Tool
         $categories = $this->categories->options($this->direction()->categoryKind());
         $found = $this->movements->between($from, $to, $this->direction(), self::LIMIT + 1);
 
+        $shown = array_slice($found, 0, self::LIMIT);
+        $details = $this->details($shown);
+
         return Response::structured([
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
             'more_not_shown' => count($found) > self::LIMIT,
             $this->direction() === Direction::Out ? 'expenses' : 'income' => array_map(
-                fn (MovementData $movement): array => Present::movement($movement, $accounts[$movement->accountId] ?? null, $categories[$movement->categoryId ?? 0] ?? null),
-                array_slice($found, 0, self::LIMIT),
+                fn (MovementData $movement): array => [...Present::movement($movement, $accounts[$movement->accountId] ?? null, $categories[$movement->categoryId ?? 0] ?? null), ...$details[$movement->id] ?? []],
+                $shown,
             ),
         ]);
     }

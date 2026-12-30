@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Assistant\Mcp\Tools;
 
+use App\Modules\Assistant\Support\Present;
 use App\Modules\Cash\Actions\CreateCategory;
 use App\Modules\Cash\Actions\RecordMovement;
 use App\Modules\Cash\Actions\UpdateMovement;
+use App\Modules\Cash\Data\MovementData;
 use App\Modules\Cash\Data\MovementInput;
 use App\Modules\Cash\Enums\Direction;
 use App\Modules\Cash\Queries\Accounts;
@@ -15,9 +17,11 @@ use App\Modules\Cash\Queries\Movements;
 use App\Modules\Contacts\Queries\FindContact;
 use App\Modules\Invoicing\Enums\DocumentType;
 use App\Modules\Invoicing\Queries\Invoices;
+use App\Modules\Invoicing\Queries\PendingInvoices;
 use App\Support\Shape;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
@@ -28,7 +32,7 @@ class SaveIncomeTool extends SaveMovementTool
 
     protected string $title = 'Registra o corregge una entrata';
 
-    protected string $description = 'Registra in cassa una entrata senza fattura nel gestionale, oppure ne corregge una se passi income_id: cambiano solo i campi indicati. Se la fattura c\'è, usa record_payment, altrimenti resta da incassare. Non emette documenti.';
+    protected string $description = 'Registra in cassa una entrata senza fattura nel gestionale, oppure ne corregge una se passi income_id: cambiano solo i campi indicati. Se la fattura c\'è, usa record_payment, altrimenti resta da incassare. Non emette documenti: invoice nella risposta dice entro quando va emessa la fattura sul portale.';
 
     public function __construct(
         ConnectionInterface $db,
@@ -40,6 +44,7 @@ class SaveIncomeTool extends SaveMovementTool
         Categories $categories,
         FindContact $contacts,
         private readonly Invoices $invoices,
+        private readonly PendingInvoices $pending,
     ) {
         parent::__construct($db, $record, $update, $createCategory, $movements, $accounts, $categories, $contacts);
     }
@@ -78,6 +83,11 @@ class SaveIncomeTool extends SaveMovementTool
     protected function noun(): string
     {
         return 'entrata';
+    }
+
+    protected function details(MovementData $saved): array
+    {
+        return ['invoice' => Present::incomeInvoice($saved, $this->pending->outcomes([$saved->id])[$saved->id] ?? null, Date::today())];
     }
 
     protected function checkFurther(array $input, MovementInput $movement): void
