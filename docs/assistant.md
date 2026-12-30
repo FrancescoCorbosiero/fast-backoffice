@@ -16,6 +16,7 @@ A Claude session may call any tool of a connector without asking the owner first
 | Record a payment on an issued invoice | Remove a payment |
 | Write and correct a journal entry | Delete one; change the words of a monologue |
 | Read invoices, late payments, income and expenses, the month, the audit trail, the journal | Approve a change request, start a campaign, run a scheduled job, change settings |
+| Note the number of an invoice the owner issued on the Agenzia's portal, or that none is due, and take the note back | Issue or send anything |
 
 An edit can be undone because it says what it replaced: every `update_*` and `save_*` tool answers with each changed field before and after, and the audit trail keeps the figures that matter (prices, opening balances, expiry dates, totals).
 
@@ -36,6 +37,7 @@ Adding a tool means adding it to the list in `tests/Feature/Assistant/Connection
 | `record_payment` | A payment through Invoicing's `RecordPayment` |
 | `list_income`, `save_income` | The money that came in over a period; records income that has no invoice here, or corrects it. An open invoice of the same contact for the same amount sends Claude to `record_payment` |
 | `list_expenses`, `save_expense` | The expenses of a period; records one (with a new category if needed) or corrects it |
+| `invoices_to_issue`, `mark_income_invoiced` | The income with no invoice and the invoices not sent, with the days left (Invoicing's `PendingInvoices`); notes the number issued on the portal, or why none is due. `save_income` and `list_income` say it for each income |
 | `late_payments` | Who owes past the due date (`Queries\LateCustomers`) |
 | `monthly_report` | The month (`Queries\BuildPeriodReport`) |
 | `activity_log` | The audit trail over a period, for everyone or for one contact with all their records (`Queries\ActivityLog`) |
@@ -45,6 +47,7 @@ They call the same use cases as the panel, so every rule holds here too. On top 
 
 - **Nothing is guessed.** An amount like `1.500` is refused (it could be 1,5 or 1500), and so is a VAT number that can't be read, which the panel's form would report on the field.
 - **Doubles are stopped.** A client with the same name or email, and a second payment or expense with the same amount and day, need an explicit confirmation. Two accounts or two services can't share a name, nor two drafts of a client the same lines, nor two journal entries of a day the same text: only the panel could delete the extra one.
+- **An invoice number is never deduced.** The owner says the number and the date. The same number for a second income needs an explicit confirmation, because a mistake there would hide income without an invoice.
 - **"Late" is never stored.** It follows from due dates and payments, less the credit notes issued. An invoice that was never issued here can't be late.
 - **The report sees the back office only**: not hours, nor work that nobody noted in the journal.
 - **A monologue stays private.** It is linked to no client or website (the database refuses it), so no page of theirs shows it; it is in no report, and in `list_journal` only when that kind is asked for. The audit trail says that an entry was written, never its text.

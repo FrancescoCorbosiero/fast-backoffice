@@ -8,6 +8,8 @@ use App\Modules\Invoicing\Contributions\InvoicesContactPanel;
 use App\Modules\Invoicing\Enums\InvoiceStatus;
 use App\Modules\Invoicing\Filament\Resources\Invoices\InvoiceResource;
 use App\Modules\Invoicing\Models\Invoice;
+use App\Modules\Invoicing\Queries\PendingInvoices;
+use Carbon\CarbonImmutable;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -25,6 +27,7 @@ class ContactInvoicesTable extends TableWidget
         return $table
             ->query(fn (): Builder => Invoice::query()->where('contact_id', $this->contactId))
             ->heading('Fatture')
+            ->description(fn (): ?string => $this->toInvoice())
             ->headerActions([
                 InvoicesContactPanel::newPaymentRequest($this->contactId),
                 InvoicesContactPanel::newInvoice($this->contactId),
@@ -44,5 +47,22 @@ class ContactInvoicesTable extends TableWidget
                 InvoicesContactPanel::newPaymentRequest($this->contactId),
             ])
             ->paginated([10, 25]);
+    }
+
+    /**
+     * Money this contact paid that still has no invoice.
+     */
+    private function toInvoice(): ?string
+    {
+        $income = app(PendingInvoices::class)->income($this->contactId);
+
+        if ($income === []) {
+            return null;
+        }
+
+        $first = $income[0];
+
+        return (count($income) === 1 ? 'Un\'entrata da fatturare' : count($income).' entrate da fatturare')
+            .', la prima entro il '.$first->deadline()->isoFormat('D MMMM YYYY').' ('.$first->countdown(CarbonImmutable::today()).').';
     }
 }

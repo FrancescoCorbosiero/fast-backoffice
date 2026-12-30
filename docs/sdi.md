@@ -24,7 +24,7 @@ SdI accepts invoice files attached to PEC messages and replies by PEC. That chan
 1. **Issue** (design.md §5.3): number, frozen snapshots and totals, XML built and validated, files stored.
 2. **File name**: `IT{IdCodice}_{progressivo}.xml`, where `IdCodice` is the sender's Italian VAT number or codice fiscale and `progressivo` is up to 5 alphanumeric characters, unique for that sender. It comes from a gapless sequence written in base 36 — never from randomness, because SdI rejects a file name it has already seen. The same value goes in `ProgressivoInvio`.
 3. **Send**: one PEC message per file, recorded in an outbox (message id, file name, time). The invoice moves to *Sent*.
-4. **Deadline**: 12 days from the operation — for services, from the payment. The dashboard counts down issued invoices not yet sent.
+4. **Deadline**: 12 days from the operation — for services, from the payment. The dashboard counts down issued invoices not yet sent, and income recorded in cash that has no invoice yet (Fatturazione › Fatture da emettere). A deadline on a Saturday or a holiday doesn't move (Agenzia delle Entrate, risposta 129/2020). From 1 January 2027 the rule is in the new VAT code (D.Lgs. 10/2026): art. 72 for the 12 days, art. 24 for the operation, in place of arts. 21 and 6 of DPR 633/72.
 5. **Kill switch**: automatic sending can be turned off in settings. *Export XML* and *Mark as sent manually* always work, for upload through the Agenzia's portal.
 
 ## 4. Building the XML
