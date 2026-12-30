@@ -111,7 +111,7 @@ it('issues: allocates the number, freezes snapshots and totals, stores a valid X
     $pdf = app(ReadFile::class)->contents($invoice->pdfFileId ?? 0);
     expect(substr($pdf, 0, 4))->toBe('%PDF');
 
-    expect(app(AuditTrail::class)->forSubject($invoice->reference())[0]->action)->toBe('invoicing.invoice.issued');
+    expect(array_map(fn ($entry): string => $entry->action, app(AuditTrail::class)->forSubject($invoice->reference())))->toContain('invoicing.draft.created', 'invoicing.invoice.issued');
     Event::assertDispatched(InvoiceIssued::class);
 
     $second = Studio::issued($client, [Studio::line('Altro', '10.00')], '2026-03-11');

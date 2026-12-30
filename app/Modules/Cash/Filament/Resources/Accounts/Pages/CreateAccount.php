@@ -4,20 +4,28 @@ declare(strict_types=1);
 
 namespace App\Modules\Cash\Filament\Resources\Accounts\Pages;
 
-use App\Modules\Cash\Filament\Components\Amounts;
+use App\Modules\Cash\Actions\SaveAccount;
+use App\Modules\Cash\Data\AccountInput;
 use App\Modules\Cash\Filament\Resources\Accounts\AccountResource;
+use App\Modules\Cash\Models\Account;
+use App\Support\Filament\FormErrors;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class CreateAccount extends CreateRecord
 {
     protected static string $resource = AccountResource::class;
 
-    protected function mutateFormDataBeforeCreate(array $data): array
+    protected function handleRecordCreation(array $data): Model
     {
-        $data['opening_balance_cents'] = Amounts::cents($data['opening_balance'] ?? '0');
-        unset($data['opening_balance']);
+        try {
+            $account = app(SaveAccount::class)->save(AccountInput::fromArray($data));
+        } catch (ValidationException $exception) {
+            FormErrors::onSchema($this->form, $exception);
+        }
 
-        return $data;
+        return Account::query()->findOrFail($account->id);
     }
 
     protected function getRedirectUrl(): string

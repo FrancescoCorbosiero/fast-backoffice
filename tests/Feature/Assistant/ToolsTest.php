@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
-use App\Modules\Assistant\Mcp\BackofficeServer;
 use App\Modules\Assistant\Mcp\Tools\ContactOverviewTool;
 use App\Modules\Assistant\Mcp\Tools\CreateQuoteTool;
 use App\Modules\Assistant\Mcp\Tools\FindInvoicesTool;
@@ -30,38 +28,12 @@ use App\Modules\Quotes\Models\Quote;
 use App\Modules\Settings\Enums\RegimeFiscale;
 use App\Modules\Websites\Models\Website;
 use Carbon\CarbonImmutable;
-use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Mcp\Server\Testing\TestResponse;
 use Tests\Feature\Invoicing\Studio;
 
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-05-20 10:00'));
     Studio::configure();
 });
-
-/**
- * @param  class-string<Laravel\Mcp\Server\Tool>  $tool
- * @param  array<string, mixed>  $arguments
- */
-function claude(string $tool, array $arguments = []): TestResponse
-{
-    return BackofficeServer::actingAs(User::query()->first() ?? User::factory()->create())->tool($tool, $arguments);
-}
-
-/**
- * @param  class-string<Laravel\Mcp\Server\Tool>  $tool
- * @param  array<string, mixed>  $arguments
- * @return array<string, mixed>
- */
-function claudeReads(string $tool, array $arguments = []): array
-{
-    $data = [];
-    claude($tool, $arguments)->assertOk()->assertStructuredContent(function (AssertableJson $json) use (&$data): void {
-        $data = $json->etc()->toArray();
-    });
-
-    return $data;
-}
 
 // --- "registra un nuovo cliente"
 
@@ -143,9 +115,9 @@ it('writes a draft quote from the price list and free lines, without VAT for the
     expect($quote->status->value)->toBe('draft')
         ->and($data['quote']['number'])->toBe('PRV 1/2026')
         ->and($data['quote']['total'])->toBe($quote->toData()->total->toDecimalString().' EUR')
-        ->and($data['lines'][0]['description'])->toBe('Sito vetrina')
-        ->and($data['lines'][0]['vat_percent'])->toStartWith('0')
-        ->and($data['lines'][1]['net'])->toBe('100.00 EUR')
+        ->and($data['quote']['lines'][0]['description'])->toBe('Sito vetrina')
+        ->and($data['quote']['lines'][0]['vat_percent'])->toStartWith('0')
+        ->and($data['quote']['lines'][1]['net'])->toBe('100.00 EUR')
         ->and($quote->toData()->totals->total->cents)->toBeGreaterThanOrEqual(40000)
         ->and(AuditEntry::query()->where('action', 'quotes.quote.created')->exists())->toBeTrue();
 });

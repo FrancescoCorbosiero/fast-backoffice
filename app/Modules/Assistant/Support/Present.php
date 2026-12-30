@@ -6,12 +6,17 @@ namespace App\Modules\Assistant\Support;
 
 use App\Kernel\Money\Money;
 use App\Kernel\Reference;
+use App\Modules\Cash\Data\AccountData;
 use App\Modules\Cash\Data\CategoryTotal;
+use App\Modules\Cash\Data\MovementData;
+use App\Modules\Catalog\Data\ServiceData;
 use App\Modules\Contacts\Data\ContactData;
 use App\Modules\Domains\Data\DomainData;
 use App\Modules\Invoicing\Data\InvoiceData;
 use App\Modules\Invoicing\Enums\DocumentType;
+use App\Modules\Invoicing\Enums\InvoiceStatus;
 use App\Modules\Quotes\Data\QuoteData;
+use App\Modules\Quotes\Enums\QuoteStatus;
 use App\Modules\Websites\Data\WebsiteData;
 use Carbon\CarbonImmutable;
 
@@ -61,6 +66,68 @@ final readonly class Present
     }
 
     /**
+     * @return list<string> what an invoice will need and the contact doesn't have yet
+     */
+    public static function missingForInvoicing(ContactData $contact): array
+    {
+        return array_values(array_filter([
+            $contact->vatNumber === null && $contact->taxCode === null ? 'partita IVA o codice fiscale' : null,
+            $contact->address->isComplete() ? null : 'indirizzo completo (via, CAP, comune, provincia)',
+        ]));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function account(AccountData $account): array
+    {
+        return [
+            'id' => $account->id,
+            'name' => $account->name,
+            'type' => $account->type->value,
+            'iban' => $account->iban,
+            'opening_balance' => self::money($account->openingBalance),
+            'opened_on' => $account->openedOn->toDateString(),
+            'is_active' => $account->isActive,
+            'balance' => self::money($account->balance),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function service(ServiceData $service): array
+    {
+        return [
+            'id' => $service->id,
+            'name' => $service->name,
+            'description' => $service->description,
+            'unit_price' => self::money($service->unitPrice),
+            'vat_percent' => $service->vatRate->toPercentString(),
+            'cadence' => $service->cadence?->value,
+            'is_active' => $service->isActive,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function expense(MovementData $expense, ?string $account, ?string $category): array
+    {
+        return [
+            'id' => $expense->id,
+            'description' => $expense->description,
+            'amount' => self::money($expense->amount),
+            'occurred_on' => $expense->occurredOn->toDateString(),
+            'account' => $account,
+            'category' => $category,
+            'contact_id' => $expense->contactId,
+            'notes' => $expense->notes,
+            'can_be_corrected_here' => ! $expense->isAllocated(),
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function website(WebsiteData $website): array
@@ -71,8 +138,12 @@ final readonly class Present
             'name' => $website->name,
             'address' => $website->url,
             'status' => $website->status->label(),
+            'hosting_provider' => $website->hostingProvider,
             'hosting_renews_on' => $website->hostingRenewsOn?->toDateString(),
+            'hosting_frequency' => $website->hostingFrequency?->value,
+            'hosting_cost' => $website->hostingCost === null ? null : self::money($website->hostingCost),
             'is_up' => $website->isUp,
+            'notes' => $website->notes,
             'url' => self::link($website->reference()),
         ];
     }
@@ -90,6 +161,9 @@ final readonly class Present
             'registrar' => $domain->registrar,
             'expires_on' => $domain->expiresOn->toDateString(),
             'auto_renew' => $domain->autoRenew,
+            'renewal_months' => $domain->renewalMonths,
+            'renewal_cost' => $domain->renewalCost === null ? null : self::money($domain->renewalCost),
+            'notes' => $domain->notes,
             'url' => self::link($domain->reference()),
         ];
     }
@@ -114,6 +188,7 @@ final readonly class Present
             'total' => self::money($invoice->total),
             'outstanding' => $collectable ? self::money($invoice->outstanding()) : null,
             'days_left_to_send_to_sdi' => $invoice->daysLeftToSend($today),
+            ...($invoice->status === InvoiceStatus::Draft ? ['lines' => Lines::present($invoice->lines)] : []),
             'url' => self::link($invoice->reference()),
         ];
     }
@@ -133,6 +208,7 @@ final readonly class Present
             'issued_on' => $quote->issuedOn->toDateString(),
             'valid_until' => $quote->validUntil->toDateString(),
             'total' => self::money($quote->total),
+            ...($quote->status === QuoteStatus::Draft ? ['lines' => Lines::present($quote->lines)] : []),
             'url' => self::link($quote->reference()),
         ];
     }

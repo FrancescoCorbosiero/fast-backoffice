@@ -8,6 +8,8 @@ use App\Kernel\Dates\Frequency;
 use App\Kernel\Money\Money;
 use App\Kernel\Money\VatRate;
 use App\Kernel\Vat\Natura;
+use App\Modules\Catalog\Actions\SaveService;
+use App\Modules\Catalog\Data\ServiceInput;
 use App\Modules\Catalog\Filament\Resources\Services\Pages\ManageServices;
 use App\Modules\Catalog\Models\Service;
 use BackedEnum;
@@ -114,7 +116,7 @@ class ServiceResource extends Resource
             ->recordActions([
                 EditAction::make()
                     ->mutateRecordDataUsing(fn (array $data): array => self::toForm($data))
-                    ->mutateDataUsing(fn (array $data): array => self::toAttributes($data)),
+                    ->using(fn (Service $record, array $data): Service => self::save($data, $record->id)),
             ])
             ->paginated([25, 50]);
     }
@@ -125,36 +127,15 @@ class ServiceResource extends Resource
     }
 
     /**
-     * Where a new service lands in the listino: after the others.
-     */
-    public static function nextSort(): int
-    {
-        $max = Service::query()->max('sort');
-
-        return (is_numeric($max) ? (int) $max : 0) + 1;
-    }
-
-    /**
-     * From the form's fields to the service's columns: the price and the
-     * rate as people write them become cents and basis points.
+     * Saves what a modal's form holds. The form's own rules already cover the use case's.
      *
      * @param  array<array-key, mixed>  $data
-     * @return array<string, mixed>
      */
-    public static function toAttributes(array $data): array
+    public static function save(array $data, ?int $serviceId = null): Service
     {
-        $rate = VatRate::fromPercentString(is_scalar($data['vat_percent'] ?? null) ? (string) $data['vat_percent'] : '0');
+        $service = app(SaveService::class)->save(ServiceInput::fromArray($data), $serviceId);
 
-        return [
-            'name' => $data['name'] ?? null,
-            'description' => $data['description'] ?? null,
-            'unit_price_cents' => Money::fromDecimal(is_scalar($data['unit_price'] ?? null) ? (string) $data['unit_price'] : '0')->cents,
-            'currency' => 'EUR',
-            'vat_basis_points' => $rate->basisPoints,
-            'natura' => $rate->isZero() ? ($data['natura'] ?? null) : null,
-            'cadence' => $data['cadence'] ?? null,
-            'is_active' => (bool) ($data['is_active'] ?? true),
-        ];
+        return Service::query()->findOrFail($service->id);
     }
 
     /**

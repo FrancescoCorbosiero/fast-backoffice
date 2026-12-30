@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Invoicing\Actions;
 
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Invoicing\Data\DraftInput;
 use App\Modules\Invoicing\Data\InvoiceData;
 use App\Modules\Invoicing\Data\LineInput;
@@ -24,6 +25,7 @@ final readonly class CreateDraft
         private ConnectionInterface $db,
         private DocumentContext $context,
         private Repository $config,
+        private RecordAuditEntry $audit,
     ) {}
 
     /**
@@ -54,7 +56,10 @@ final readonly class CreateDraft
                 'notes' => $input->notes,
             ]);
 
-            return $invoice->toData();
+            $data = $invoice->toData();
+            $this->audit->record('invoicing.draft.created', $data->reference(), ['type' => $type->value, 'customer' => $data->customerName]);
+
+            return $data;
         });
     }
 

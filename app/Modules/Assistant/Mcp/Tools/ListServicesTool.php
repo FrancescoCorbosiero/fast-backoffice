@@ -7,6 +7,8 @@ namespace App\Modules\Assistant\Mcp\Tools;
 use App\Modules\Assistant\Support\Present;
 use App\Modules\Catalog\Data\ServiceData;
 use App\Modules\Catalog\Queries\Services;
+use App\Support\Shape;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -20,19 +22,23 @@ class ListServicesTool extends Tool
 
     protected string $title = 'Listino servizi';
 
-    protected string $description = 'I servizi del listino, con id, prezzo e cadenza, da usare nelle righe di un preventivo.';
+    protected string $description = 'I servizi del listino, con id, prezzo e cadenza, da usare nelle righe di un preventivo o di una fattura.';
 
     public function __construct(private readonly Services $services) {}
 
+    /**
+     * @return array<string, mixed>
+     */
+    public function schema(JsonSchema $schema): array
+    {
+        return ['include_inactive' => $schema->boolean()->description('Anche i servizi disattivati.')];
+    }
+
     public function handle(Request $request): ResponseFactory
     {
-        return Response::structured(['services' => array_map(fn (ServiceData $service): array => [
-            'id' => $service->id,
-            'name' => $service->name,
-            'description' => $service->description,
-            'unit_price' => Present::money($service->unitPrice),
-            'vat_percent' => $service->vatRate->toPercentString(),
-            'cadence' => $service->cadence?->value,
-        ], $this->services->active())]);
+        $input = $request->validate(['include_inactive' => ['nullable', 'boolean']]);
+        $services = Shape::bool($input, 'include_inactive') ? $this->services->all() : $this->services->active();
+
+        return Response::structured(['services' => array_map(fn (ServiceData $service): array => Present::service($service), $services)]);
     }
 }
