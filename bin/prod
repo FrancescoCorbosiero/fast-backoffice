@@ -96,7 +96,38 @@ files_of_running_containers() {
 }
 
 compose() {
-    docker compose "${compose_args[@]}" "$@"
+    local -a profile=()
+    ! pipeline_enabled || profile=(--profile pipeline)
+    docker compose "${compose_args[@]}" "${profile[@]}" "$@"
+}
+
+# The worker is behind a Compose profile, so with the pipeline off only a
+# command that names the profile reaches it.
+compose_worker() {
+    docker compose "${compose_args[@]}" --profile pipeline "$@"
+}
+
+# PIPELINE_ENABLED in .env.production, read as config/pipeline.php reads it.
+pipeline_enabled() {
+    local value
+    value=$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?PIPELINE_ENABLED[[:space:]]*=[[:space:]]*["'\'']?([A-Za-z0-9]*).*$/\2/p' "$env_file" | tail -n 1)
+    case $value in
+        [Tt][Rr][Uu][Ee] | 1 | [Oo][Nn] | [Yy][Ee][Ss]) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# With the pipeline off no worker runs. The container and its volumes stay.
+stop_worker() {
+    local running
+    running=$(compose_worker ps -q pipeline-worker) || fail 'could not tell whether pipeline-worker is running.'
+    [ -n "$running" ] || return 0
+    if worker_busy; then
+        note 'PIPELINE_ENABLED is off, but the pipeline worker is in the middle of a request, so it was left running. Later: bin/prod up stops it'
+        return
+    fi
+    compose_worker stop pipeline-worker
+    note 'PIPELINE_ENABLED is off in .env.production: the pipeline worker is stopped.'
 }
 
 # Is the pipeline worker in the middle of a job? Recreating it then cuts the
@@ -104,7 +135,7 @@ compose() {
 # When the answer is unknown, it is "yes".
 worker_busy() {
     local running reserved
-    running=$(compose ps -q pipeline-worker 2>/dev/null) || return 0
+    running=$(compose_worker ps -q pipeline-worker 2>/dev/null) || return 0
     [ -n "$running" ] || return 1
     reserved=$(compose exec -T app php artisan tinker --execute \
         'echo Illuminate\Support\Facades\Queue::connection(config("pipeline.queue.connection"))->reservedSize(config("pipeline.queue.name"));' 2>/dev/null) || return 0
@@ -137,6 +168,7 @@ if (preg_match("/@example\.(com|it|net|org|test)$/i", $from) === 1) {
 }
 $failed = Illuminate\Support\Facades\DB::table("failed_jobs")->count();
 $lines[] = sprintf("  queue   %d failed %s%s", $failed, $failed === 1 ? "job" : "jobs", $failed > 0 ? ": bin/prod artisan queue:failed" : "");
+$lines[] = "  pipeline  ".(config("pipeline.enabled") === true ? "on" : "off: no change requests, no client portal, no pipeline jobs");
 fwrite(STDOUT, implode("\n", $lines)."\n");
 '
 
@@ -170,12 +202,29 @@ status() {
         printf '%-16s %-11s %-17s %s\n' "$service" "$state" "${created/T/ }" "$verdict"
     done <<<"$expected"
 
+    if ! pipeline_enabled; then
+        if [ -n "$(compose_worker ps -q pipeline-worker 2>/dev/null)" ]; then
+            printf '%-16s %-11s %-17s %s\n' pipeline-worker running '-' 'no, PIPELINE_ENABLED is off: bin/prod up stops it'
+        else
+            printf '%-16s %-11s %-17s %s\n' pipeline-worker stopped '-' 'yes, PIPELINE_ENABLED is off'
+        fi
+    fi
+
     printf '\nThe app, as configured when its container started:\n'
     compose exec -T app php artisan tinker --execute "$app_summary_php" 2>/dev/null || printf '  not reachable: is app running?\n'
 }
 
 up() {
     local -a services=()
+    local service
+    if ! pipeline_enabled; then
+        for service in "$@"; do
+            [ "$service" != pipeline-worker ] || fail 'the pipeline is off: set PIPELINE_ENABLED=true in .env.production, then bin/prod deploy --no-pull (docs/pipeline.md §2).'
+        done
+        compose up -d "$@"
+        stop_worker
+        return
+    fi
     if [ $# -eq 0 ] && worker_busy; then
         while read -r service; do
             [ -z "$service" ] || [ "$service" = pipeline-worker ] || services+=("$service")
@@ -202,7 +251,9 @@ deploy() {
     compose up -d --no-deps horizon scheduler
     compose exec -T horizon php artisan horizon:terminate
     compose up -d --no-deps backup
-    if worker_busy; then
+    if ! pipeline_enabled; then
+        stop_worker
+    elif worker_busy; then
         worker_later
     else
         compose up -d --no-deps pipeline-worker

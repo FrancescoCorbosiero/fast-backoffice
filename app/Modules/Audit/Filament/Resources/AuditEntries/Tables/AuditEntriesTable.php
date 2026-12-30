@@ -14,6 +14,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Route;
 use InvalidArgumentException;
 
 class AuditEntriesTable
@@ -114,6 +115,11 @@ class AuditEntriesTable
         $id = explode(':', $reference->key)[0];
 
         if ($path === null || ! ctype_digit($id)) {
+            return null;
+        }
+
+        // With the pipeline off (docs/pipeline.md §2) a request has no page.
+        if ($reference->type === 'change_request' && ! Route::has('filament.admin.resources.change-requests.view')) {
             return null;
         }
 

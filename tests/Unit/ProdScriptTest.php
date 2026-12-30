@@ -61,6 +61,8 @@ function runProd(array $arguments, ?string $envFile = "APP_ENV=production\n", ar
 }
 
 const PROD_COMPOSE = 'docker compose -f docker-compose.prod.yml --env-file .env.production';
+const PROD_COMPOSE_PIPELINE = PROD_COMPOSE.' --profile pipeline';
+const PIPELINE_ON = "APP_ENV=production\nPIPELINE_ENABLED='true' # change requests\n";
 
 it('runs every command with .env.production and the production compose file', function (array $arguments, string $expected): void {
     $run = runProd($arguments);
@@ -143,17 +145,17 @@ it('tells which containers run with the current .env.production, compose files a
 });
 
 it('deploys in the order of the runbook', function (): void {
-    $run = runProd(['deploy']);
+    $run = runProd(['deploy'], PIPELINE_ON);
 
     $steps = array_map(fn (string $step): int|false => array_search($step, $run['calls'], true), [
         'git pull --ff-only',
-        PROD_COMPOSE.' build',
-        PROD_COMPOSE.' up -d --no-deps app web',
-        PROD_COMPOSE.' exec -T app php artisan migrate --force',
-        PROD_COMPOSE.' up -d --no-deps horizon scheduler',
-        PROD_COMPOSE.' exec -T horizon php artisan horizon:terminate',
-        PROD_COMPOSE.' up -d --no-deps backup',
-        PROD_COMPOSE.' up -d --no-deps pipeline-worker',
+        PROD_COMPOSE_PIPELINE.' build',
+        PROD_COMPOSE_PIPELINE.' up -d --no-deps app web',
+        PROD_COMPOSE_PIPELINE.' exec -T app php artisan migrate --force',
+        PROD_COMPOSE_PIPELINE.' up -d --no-deps horizon scheduler',
+        PROD_COMPOSE_PIPELINE.' exec -T horizon php artisan horizon:terminate',
+        PROD_COMPOSE_PIPELINE.' up -d --no-deps backup',
+        PROD_COMPOSE_PIPELINE.' up -d --no-deps pipeline-worker',
     ]);
     $sorted = $steps;
     sort($sorted);
@@ -164,16 +166,54 @@ it('deploys in the order of the runbook', function (): void {
 });
 
 it('leaves a pipeline worker in the middle of a request alone', function (array $arguments, string $recreated): void {
-    $run = runProd($arguments, answers: [
+    $run = runProd($arguments, PIPELINE_ON, answers: [
         'STUB_WORKER' => "w0rker\n",
         'STUB_RESERVED' => '1',
         'STUB_SERVICES' => "app\nhorizon\npipeline-worker\nweb\n",
     ]);
 
-    expect($run['calls'])->toContain(PROD_COMPOSE.' '.$recreated)
+    expect($run['calls'])->toContain(PROD_COMPOSE_PIPELINE.' '.$recreated)
         ->and(implode("\n", $run['calls']))->not->toMatch('/up -d.* pipeline-worker/')
         ->and($run['process']->getOutput())->toContain('bin/prod up pipeline-worker');
 })->with([
     'up' => [['up'], 'up -d app horizon web'],
     'deploy' => [['deploy', '--no-pull'], 'up -d --no-deps backup'],
 ]);
+
+it('stops the worker and never starts it while the pipeline is off', function (string $envFile, array $arguments): void {
+    $run = runProd($arguments, $envFile, ['STUB_WORKER' => "w0rker\n"]);
+
+    expect($run['process']->getExitCode())->toBe(0)
+        ->and($run['calls'])->toContain(PROD_COMPOSE_PIPELINE.' stop pipeline-worker')
+        ->and(implode("\n", $run['calls']))->not->toMatch('/up -d.* pipeline-worker/')->not->toMatch('/--profile pipeline (up|build)/')
+        ->and($run['process']->getOutput())->toContain('the pipeline worker is stopped');
+})->with([
+    'no line' => ["APP_ENV=production\n", ['up']],
+    'false' => ["PIPELINE_ENABLED=false\n", ['up']],
+    'the last line wins' => ["PIPELINE_ENABLED=true\nPIPELINE_ENABLED=\"false\"\n", ['up']],
+    'one service' => ["PIPELINE_ENABLED=false\n", ['up', 'app']],
+    'deploy' => ["PIPELINE_ENABLED=false\n", ['deploy', '--no-pull']],
+]);
+
+it('does not cut a request short when the pipeline is turned off', function (): void {
+    $run = runProd(['up'], answers: ['STUB_WORKER' => "w0rker\n", 'STUB_RESERVED' => '1']);
+
+    expect(implode("\n", $run['calls']))->not->toContain('stop pipeline-worker')
+        ->and($run['process']->getOutput())->toContain('left running');
+});
+
+it('refuses to start the worker by name while the pipeline is off', function (): void {
+    $run = runProd(['up', 'pipeline-worker']);
+
+    expect($run['process']->getExitCode())->toBe(1)
+        ->and($run['process']->getErrorOutput())->toContain('PIPELINE_ENABLED=true')
+        ->and(implode("\n", $run['calls']))->not->toContain(' up ');
+});
+
+it('says in the status whether the worker is stopped while the pipeline is off', function (): void {
+    $stopped = runProd(['status']);
+    $running = runProd(['status'], answers: ['STUB_WORKER' => "w0rker\n"]);
+
+    expect($stopped['process']->getOutput())->toMatch('/^pipeline-worker +stopped .*yes, PIPELINE_ENABLED is off$/m')
+        ->and($running['process']->getOutput())->toMatch('/^pipeline-worker +running .*bin\/prod up stops it$/m');
+});

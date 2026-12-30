@@ -89,6 +89,8 @@ services:
   # it gets only what it needs, never the PEC, SES or S3 secrets. The deploy
   # key for the clients' repositories is a file, mounted read-only.
   pipeline-worker:
+    # Only with PIPELINE_ENABLED=true: bin/prod turns the profile on.
+    profiles: [pipeline]
     image: fast-backoffice/worker:latest
     build:
       context: .
@@ -103,6 +105,7 @@ services:
       APP_URL: https://${DOMAIN:?}
       APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Rome}
       APP_LOCALE: it
+      PIPELINE_ENABLED: ${PIPELINE_ENABLED:-false}
       LOG_CHANNEL: stderr
       LOG_LEVEL: ${LOG_LEVEL:-warning}
       DB_CONNECTION: pgsql

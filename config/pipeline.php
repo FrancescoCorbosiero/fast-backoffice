@@ -16,6 +16,11 @@ declare(strict_types=1);
 
 return [
 
+    // The whole department (docs/pipeline.md §2): off, the panel shows none of
+    // it, the client portal's routes don't exist, its scheduled jobs aren't
+    // registered and bin/prod keeps the worker stopped. The data stays.
+    'enabled' => filter_var(env('PIPELINE_ENABLED', false), FILTER_VALIDATE_BOOL),
+
     // Checkouts, one folder per website id.
     'workspace_root' => env('PIPELINE_WORKSPACE_ROOT', storage_path('app/pipeline')),
 

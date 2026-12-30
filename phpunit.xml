@@ -42,6 +42,7 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="PIPELINE_ENABLED" value="true"/>
         <env name="PIPELINE_QUEUE_CONNECTION" value="sync"/>
         <env name="PIPELINE_WORKSPACE_ROOT" value="storage/framework/testing/pipeline/workspace"/>
         <env name="PIPELINE_PREVIEW_ROOT" value="storage/framework/testing/pipeline/previews"/>

@@ -40,7 +40,7 @@ class PipelineServiceProvider extends ModuleServiceProvider
 
     protected function plugin(): ?string
     {
-        return PipelinePlugin::class;
+        return $this->isEnabled() ? PipelinePlugin::class : null;
     }
 
     public function register(): void
@@ -48,6 +48,11 @@ class PipelineServiceProvider extends ModuleServiceProvider
         parent::register();
 
         $this->app->bind(CommandRunner::class, SymfonyCommandRunner::class);
+
+        if (! $this->isEnabled()) {
+            return;
+        }
+
         $this->app->tag([DeployApprovedRequests::class, PruneAttachments::class], ScheduledJob::TAG);
         $this->app->tag([ChangeRequestsContactPanel::class], ContactPanel::TAG);
         $this->app->tag([PipelineWebsitePanel::class], WebsitePanel::TAG);
@@ -62,7 +67,22 @@ class PipelineServiceProvider extends ModuleServiceProvider
 
         Event::listen(ContactsMerged::class, RepointMergedContact::class);
 
-        $this->portalRoutes();
+        // Off or on: an expired session of the portal or the panel goes to its own sign-in form.
+        Authenticate::redirectUsing(fn (Request $request): string => $this->isEnabled() && $request->is('area-clienti*') ? route('portal.sign-in') : route('filament.admin.auth.login'));
+
+        if ($this->isEnabled()) {
+            $this->portalRoutes();
+        }
+    }
+
+    /**
+     * The switch (docs/pipeline.md §2). Off, the tables, the reads, the
+     * policy and the listener that follows a merged contact stay, so the
+     * data is still whole when it's turned on again.
+     */
+    private function isEnabled(): bool
+    {
+        return config('pipeline.enabled') === true;
     }
 
     /**
@@ -72,8 +92,6 @@ class PipelineServiceProvider extends ModuleServiceProvider
      */
     private function portalRoutes(): void
     {
-        Authenticate::redirectUsing(fn (Request $request): string => $request->is('area-clienti*') ? route('portal.sign-in') : route('filament.admin.auth.login'));
-
         Route::middleware('web')->prefix('area-clienti')->name('portal.')->group(function (): void {
             Route::get('/accedi', [SignInController::class, 'show'])->name('sign-in');
             Route::post('/accedi', [SignInController::class, 'send'])->middleware('throttle:5,1')->name('sign-in.send');
