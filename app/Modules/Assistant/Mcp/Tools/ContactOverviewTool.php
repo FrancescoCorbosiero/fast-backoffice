@@ -15,6 +15,8 @@ use App\Modules\Journal\Data\EntryData;
 use App\Modules\Journal\Queries\Journal;
 use App\Modules\Quotes\Data\QuoteData;
 use App\Modules\Quotes\Queries\Quotes;
+use App\Modules\Repositories\Data\RepositoryData;
+use App\Modules\Repositories\Queries\Repositories;
 use App\Modules\Websites\Data\WebsiteData;
 use App\Modules\Websites\Queries\Websites;
 use App\Support\Shape;
@@ -34,12 +36,13 @@ class ContactOverviewTool extends Tool
 
     protected string $title = 'Scheda cliente';
 
-    protected string $description = 'Tutto su un cliente: anagrafica, siti con il canone, domini, ultimi preventivi, ultime fatture e ultime annotazioni del diario.';
+    protected string $description = 'Tutto su un cliente: anagrafica, siti con il canone, domini, repository, ultimi preventivi, ultime fatture e ultime annotazioni del diario.';
 
     public function __construct(
         private readonly FindContact $contacts,
         private readonly Websites $websites,
         private readonly Domains $domains,
+        private readonly Repositories $repositories,
         private readonly Quotes $quotes,
         private readonly Invoices $invoices,
         private readonly RecurringInvoices $schedules,
@@ -62,6 +65,7 @@ class ContactOverviewTool extends Tool
         $contact = $this->contacts->resolve(Shape::int($input, 'contact_id'))
             ?? throw ValidationException::withMessages(['contact_id' => 'Questo cliente non esiste.']);
         $today = Date::today();
+        $websites = $this->websites->forContact($contact->id);
 
         return Response::structured([
             'contact' => [
@@ -72,8 +76,12 @@ class ContactOverviewTool extends Tool
                 'address' => trim(implode(' ', array_filter([$contact->address->street, $contact->address->streetNumber, $contact->address->postcode, $contact->address->city, $contact->address->province]))),
                 'notes' => $contact->notes,
             ],
-            'websites' => array_map(fn (WebsiteData $website): array => $this->website($website), $this->websites->forContact($contact->id)),
+            'websites' => array_map(fn (WebsiteData $website): array => $this->website($website), $websites),
             'domains' => array_map(fn (DomainData $domain): array => Present::domain($domain), $this->domains->forContact($contact->id)),
+            'repositories' => array_map(
+                fn (RepositoryData $repository): array => Present::repository($repository),
+                $this->repositories->forContactAndWebsites($contact->id, array_map(fn (WebsiteData $website): int => $website->id, $websites)),
+            ),
             'latest_quotes' => array_map(fn (QuoteData $quote): array => Present::quote($quote, $today), $this->quotes->forContact($contact->id, 20)),
             'latest_invoices' => array_map(fn (InvoiceData $invoice): array => Present::invoice($invoice, $today), $this->invoices->forContact($contact->id, 20)),
             'latest_journal' => array_map(fn (EntryData $entry): array => Present::journalEntry($entry), $this->journal->forContact($contact->id, 20)),

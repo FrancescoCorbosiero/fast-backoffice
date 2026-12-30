@@ -30,7 +30,7 @@ class UpdateWebsiteTool extends Tool
 
     protected string $title = 'Corregge un sito';
 
-    protected string $description = 'Cambia i dati di un sito già presente, hosting compreso: solo i campi indicati, una stringa vuota ne svuota uno. Per sospendere o chiudere un sito serve il pannello.';
+    protected string $description = 'Cambia i dati di un sito già presente, hosting compreso: solo i campi indicati, una stringa vuota ne svuota uno. Per collegargli un repository usa save_repository. Per sospendere o chiudere un sito serve il pannello.';
 
     public function __construct(
         private readonly UpdateWebsite $update,

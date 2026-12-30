@@ -24,6 +24,7 @@ use App\Modules\Invoicing\Queries\PendingInvoices;
 use App\Modules\Journal\Data\EntryData;
 use App\Modules\Quotes\Data\QuoteData;
 use App\Modules\Quotes\Enums\QuoteStatus;
+use App\Modules\Repositories\Data\RepositoryData;
 use App\Modules\Websites\Data\WebsiteData;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,7 @@ final readonly class Present
         'contact' => 'contacts/{id}',
         'website' => 'websites/{id}',
         'domain' => 'domains/{id}',
+        'repository' => 'repositories', // one page too
         'invoice' => 'invoices/{id}',
         'recurring_invoice' => 'recurring-invoices/{id}/edit',
         'supplier_invoice' => 'supplier-invoices/{id}',
@@ -272,6 +274,24 @@ final readonly class Present
             'renewal_cost' => $domain->renewalCost === null ? null : self::money($domain->renewalCost),
             'notes' => $domain->notes,
             'url' => self::link($domain->reference()),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function repository(RepositoryData $repository): array
+    {
+        return [
+            'id' => $repository->id,
+            'contact_id' => $repository->contactId,
+            'website_id' => $repository->websiteId,
+            'name' => $repository->name,
+            'address' => $repository->url,
+            'provider' => $repository->provider->label(),
+            'default_branch' => $repository->defaultBranch,
+            'notes' => $repository->notes,
+            'url' => self::link($repository->reference()),
         ];
     }
 

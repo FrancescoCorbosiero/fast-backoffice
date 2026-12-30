@@ -19,6 +19,7 @@ use App\Modules\Journal\Queries\Journal;
 use App\Modules\Leads\Queries\Leads;
 use App\Modules\Pipeline\Queries\ChangeRequests;
 use App\Modules\Quotes\Queries\Quotes;
+use App\Modules\Repositories\Queries\Repositories;
 use App\Modules\Websites\Queries\Websites;
 use Carbon\CarbonImmutable;
 
@@ -36,6 +37,7 @@ final readonly class ActivityLog
         private AuditTrail $audit,
         private Websites $websites,
         private Domains $domains,
+        private Repositories $repositories,
         private Quotes $quotes,
         private Invoices $invoices,
         private PaymentRequests $paymentRequests,
@@ -71,6 +73,7 @@ final readonly class ActivityLog
         $records = [
             ...$this->websites->forContact($contactId),
             ...$this->domains->forContact($contactId),
+            ...$this->repositories->forContact($contactId),
             ...$this->quotes->forContact($contactId, self::ALL),
             ...$this->invoices->forContact($contactId, self::ALL),
             ...$this->paymentRequests->forContact($contactId, self::ALL),

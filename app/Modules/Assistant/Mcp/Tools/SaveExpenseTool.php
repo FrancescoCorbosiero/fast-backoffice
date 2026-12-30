@@ -15,7 +15,7 @@ class SaveExpenseTool extends SaveMovementTool
 
     protected string $title = 'Registra o corregge una spesa';
 
-    protected string $description = 'Registra una spesa dello studio in cassa, oppure ne corregge una se passi expense_id: cambiano solo i campi indicati. Per il denaro in entrata usa save_income o record_payment.';
+    protected string $description = 'Registra una spesa dello studio in cassa, oppure ne corregge una se passi expense_id: cambiano solo i campi indicati. Per il denaro in entrata usa save_income o record_payment. Prima di creare proponi anche: categoria (suggeriscine una), fornitore e note.';
 
     /**
      * @return array<string, mixed>

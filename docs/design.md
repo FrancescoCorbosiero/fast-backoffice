@@ -97,7 +97,7 @@ The order inside layer 2 follows the money: a payment is a cash movement, so Inv
 
 **Domains** (3). Registrations: registrar, expiry, auto-renew, renewal cost and cadence in months, link to a website. "Log renewal" (`LogDomainRenewal`) records the cash movement and rolls the expiry forward by whole months, once per period; "expired" is derived by comparing the expiry with today.
 
-**Repositories** (3). Code repositories linked to a website and a client.
+**Repositories** (3). Code repositories linked to a website and a client. A record on its own: it stays with the pipeline off, and linking one doesn't start a pipeline. The https and SSH addresses of one repository count as the same.
 
 **Journal** (3). What happened and creates no document: work done, calls, decisions, to-dos, each on a day and optionally linked to a client and a website, and the owner's monologues. It doesn't repeat the audit trail, which already records every write. A to-do has no state: once done it becomes work, a call or a decision, on the day it was done. A monologue is kept whole (up to 50,000 characters) and private: a database constraint keeps it unlinked, so no contact or website page shows it, and the report leaves it out. Mostly written by Claude through the Assistant; no hours.
 
@@ -109,7 +109,7 @@ The order inside layer 2 follows the money: a payment is a cash movement, so Inv
 
 **Mail** (4). Campaigns through Amazon SES: audience from Contacts' `SearchContacts::mailable` (consent respected, frozen at start), one queued job per recipient through a rate limiter with a retry budget in time, "sent" only when every recipient is final, SES events through signed SNS messages (verified, one per SNS MessageId), a bounce policy (permanent bounce or complaint: suppress; temporary: count, suppress after repeated failures), and RFC 8058 one-click unsubscribe (POST only; GET shows a page). Sender, rate and thresholds are settings; keys are env.
 
-**Assistant** (6). The connector through which Claude works in the back office: an MCP server at `/mcp` behind OAuth, off by default. It owns no business data: its tools call other modules' use cases and queries, its own use case is `RegisterClient` (contact, website and domain in one transaction), its own reads are who is late and the month's report. It sits on top because it reads from every layer. It writes only what can be corrected afterwards, and says what each edit replaced. What can't be undone (issuing, sending to SdI, deploying, emailing clients, deleting) is never a tool, because Claude may call one without asking. [assistant.md](assistant.md).
+**Assistant** (6). The connector through which Claude works in the back office: an MCP server at `/mcp` behind OAuth, off by default. It owns no business data: its tools call other modules' use cases and queries, its own use case is `RegisterClient` (contact, website, domain and repository in one transaction), its own reads are who is late and the month's report. It sits on top because it reads from every layer. It writes only what can be corrected afterwards, and says what each edit replaced. What can't be undone (issuing, sending to SdI, deploying, emailing clients, deleting) is never a tool, because Claude may call one without asking. [assistant.md](assistant.md).
 
 ### 4.3 Inside a module
 

@@ -32,7 +32,7 @@ class SaveIncomeTool extends SaveMovementTool
 
     protected string $title = 'Registra o corregge una entrata';
 
-    protected string $description = 'Registra in cassa una entrata senza fattura nel gestionale, oppure ne corregge una se passi income_id: cambiano solo i campi indicati. Se la fattura c\'è, usa record_payment, altrimenti resta da incassare. Non emette documenti: invoice nella risposta dice entro quando va emessa la fattura sul portale.';
+    protected string $description = 'Registra in cassa una entrata senza fattura nel gestionale, oppure ne corregge una se passi income_id: cambiano solo i campi indicati. Se la fattura c\'è, usa record_payment, altrimenti resta da incassare. Non emette documenti: invoice nella risposta dice entro quando va emessa la fattura sul portale. Prima di creare proponi anche: cliente, categoria (suggeriscine una) e note.';
 
     public function __construct(
         ConnectionInterface $db,

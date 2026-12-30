@@ -15,6 +15,9 @@ use App\Modules\Contacts\Queries\SearchContacts;
 use App\Modules\Domains\Actions\CreateDomain;
 use App\Modules\Domains\Data\DomainData;
 use App\Modules\Domains\Data\DomainInput;
+use App\Modules\Repositories\Actions\SaveRepository;
+use App\Modules\Repositories\Data\RepositoryData;
+use App\Modules\Repositories\Data\RepositoryInput;
 use App\Modules\Websites\Actions\CreateWebsite;
 use App\Modules\Websites\Data\WebsiteData;
 use App\Modules\Websites\Data\WebsiteInput;
@@ -24,8 +27,8 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Validation\ValidationException;
 
 /**
- * A client with their website and domain, linked, in one transaction: all of
- * it or nothing.
+ * A client with their website, domain and repository, linked, in one
+ * transaction: all of it or nothing.
  */
 final readonly class RegisterClient
 {
@@ -37,6 +40,7 @@ final readonly class RegisterClient
         private CreateContact $createContact,
         private CreateWebsite $createWebsite,
         private CreateDomain $createDomain,
+        private SaveRepository $saveRepository,
     ) {}
 
     /**
@@ -54,8 +58,9 @@ final readonly class RegisterClient
                 : $this->existingContact($registration->existingContactId);
             $website = $registration->website === null ? null : $this->website($registration->website, $contact);
             $domain = $registration->domain === null ? null : $this->domain($registration->domain, $contact, $website);
+            $repository = $registration->repository === null ? null : $this->repository($registration->repository, $contact, $website);
 
-            return new RegisteredClient($contact, $registration->existingContactId === null, $website, $domain);
+            return new RegisteredClient($contact, $registration->existingContactId === null, $website, $domain, $repository);
         });
     }
 
@@ -123,5 +128,15 @@ final readonly class RegisterClient
     private function domain(array $data, ContactData $contact, ?WebsiteData $website): DomainData
     {
         return $this->createDomain->create(DomainInput::fromArray([...$data, 'contact_id' => $contact->id, 'website_id' => $website?->id]));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $data
+     */
+    private function repository(array $data, ContactData $contact, ?WebsiteData $website): RepositoryData
+    {
+        $name = RepositoryInput::nameFromUrl(Shape::string($data, 'url'));
+
+        return $this->saveRepository->create(RepositoryInput::fromArray(['name' => $name, ...$data, 'contact_id' => $contact->id, 'website_id' => $website?->id]));
     }
 }

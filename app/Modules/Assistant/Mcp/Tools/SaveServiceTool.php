@@ -32,7 +32,7 @@ class SaveServiceTool extends Tool
 
     protected string $title = 'Crea o corregge un servizio del listino';
 
-    protected string $description = 'Aggiunge un servizio al listino, oppure ne corregge uno se passi service_id: cambiano solo i campi indicati. Il prezzo lo decide il titolare: non proporlo tu. I documenti già scritti non cambiano. Un servizio non si elimina, si disattiva.';
+    protected string $description = 'Aggiunge un servizio al listino, oppure ne corregge uno se passi service_id: cambiano solo i campi indicati. Il prezzo lo decide il titolare: non proporlo tu. I documenti già scritti non cambiano. Un servizio non si elimina, si disattiva. Prima di creare proponi anche: cadenza e testo per il cliente.';
 
     public function __construct(
         private readonly SaveService $save,

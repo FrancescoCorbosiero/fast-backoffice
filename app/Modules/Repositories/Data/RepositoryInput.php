@@ -20,6 +20,14 @@ final readonly class RepositoryInput
     ) {}
 
     /**
+     * The name a repository has in its address: "sito" for git@github.com:studio/sito.git.
+     */
+    public static function nameFromUrl(string $url): string
+    {
+        return (string) preg_replace('/^.*[\/:]|\.git$/', '', rtrim(trim($url), '/'));
+    }
+
+    /**
      * @param  array<array-key, mixed>  $data
      */
     public static function fromArray(array $data): self

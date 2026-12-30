@@ -28,7 +28,7 @@ class UpdateClientTool extends Tool
 
     protected string $title = 'Corregge un cliente';
 
-    protected string $description = 'Cambia i dati di un cliente già presente: solo i campi indicati, una stringa vuota ne svuota uno. Per aggiungergli un sito o un dominio usa register_client.';
+    protected string $description = 'Cambia i dati di un cliente già presente: solo i campi indicati, una stringa vuota ne svuota uno. Per aggiungergli un sito o un dominio usa register_client, per un repository save_repository.';
 
     private const array TEXTS = ['business_name', 'first_name', 'last_name', 'email', 'phone', 'vat_number', 'tax_code', 'sdi_code', 'pec', 'street', 'street_number', 'postcode', 'city', 'province', 'country', 'notes'];
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Repositories\Actions;
 
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Contacts\Queries\FindContact;
 use App\Modules\Repositories\Data\RepositoryData;
 use App\Modules\Repositories\Data\RepositoryInput;
@@ -25,6 +26,7 @@ final readonly class SaveRepository
         private ConnectionInterface $db,
         private FindContact $contacts,
         private Websites $websites,
+        private RecordAuditEntry $audit,
     ) {}
 
     /**
@@ -34,7 +36,12 @@ final readonly class SaveRepository
     {
         $this->validate($input);
 
-        return Repository::query()->create($this->attributes($input))->toData();
+        return $this->db->transaction(function () use ($input): RepositoryData {
+            $data = Repository::query()->create($this->attributes($input))->toData();
+            $this->audit->record('repositories.repository.created', $data->reference(), ['name' => $data->name]);
+
+            return $data;
+        });
     }
 
     /**
@@ -44,9 +51,19 @@ final readonly class SaveRepository
     {
         $this->validate($input, $repositoryId);
         $repository = Repository::query()->findOrFail($repositoryId);
-        $repository->fill($this->attributes($input))->save();
 
-        return $repository->toData();
+        return $this->db->transaction(function () use ($repository, $input): RepositoryData {
+            $repository->fill($this->attributes($input));
+            $changed = array_keys($repository->getDirty());
+            $repository->save();
+            $data = $repository->toData();
+
+            if ($changed !== []) {
+                $this->audit->record('repositories.repository.updated', $data->reference(), ['name' => $data->name, 'changed' => $changed]);
+            }
+
+            return $data;
+        });
     }
 
     /**
@@ -83,8 +100,8 @@ final readonly class SaveRepository
         }
         if (GitUrl::host($input->url) === null) {
             $errors['url'] = 'Scrivi l\'indirizzo del repository: https://… oppure git@host:… per SSH.';
-        } elseif (Repository::query()->where('url', $input->url)->when($ignoreId !== null, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
-            $errors['url'] = 'Questo repository è già registrato.';
+        } elseif (($same = $this->sameAddress($input->url, $ignoreId)) !== null) {
+            $errors['url'] = "Questo repository è già registrato: {$same->name} (id {$same->id}).";
         }
         if ($input->contactId !== null && $this->contacts->byId($input->contactId) === null) {
             $errors['contact_id'] = 'Contatto sconosciuto.';
@@ -96,6 +113,19 @@ final readonly class SaveRepository
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
+    }
+
+    /**
+     * The https and the SSH address of one repository are the same repository.
+     */
+    private function sameAddress(string $url, ?int $ignoreId): ?Repository
+    {
+        $key = GitUrl::key($url);
+
+        return Repository::query()
+            ->when($ignoreId !== null, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->get()
+            ->first(fn (Repository $repository): bool => GitUrl::key($repository->url) === $key);
     }
 
     /**
