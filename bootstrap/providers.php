@@ -21,6 +21,7 @@ return [
     App\Modules\Websites\WebsitesServiceProvider::class,
     App\Modules\Domains\DomainsServiceProvider::class,
     App\Modules\Repositories\RepositoriesServiceProvider::class,
+    App\Modules\Journal\JournalServiceProvider::class,
     App\Modules\Leads\LeadsServiceProvider::class,
     App\Modules\Calendar\CalendarServiceProvider::class,
     App\Modules\Mail\MailServiceProvider::class,

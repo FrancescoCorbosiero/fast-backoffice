@@ -13,6 +13,7 @@ use App\Modules\Assistant\Mcp\Tools\LatePaymentsTool;
 use App\Modules\Assistant\Mcp\Tools\ListAccountsTool;
 use App\Modules\Assistant\Mcp\Tools\ListExpensesTool;
 use App\Modules\Assistant\Mcp\Tools\ListIncomeTool;
+use App\Modules\Assistant\Mcp\Tools\ListJournalTool;
 use App\Modules\Assistant\Mcp\Tools\ListServicesTool;
 use App\Modules\Assistant\Mcp\Tools\MarkIncomeInvoicedTool;
 use App\Modules\Assistant\Mcp\Tools\MonthlyReportTool;
@@ -22,6 +23,7 @@ use App\Modules\Assistant\Mcp\Tools\SaveAccountTool;
 use App\Modules\Assistant\Mcp\Tools\SaveExpenseTool;
 use App\Modules\Assistant\Mcp\Tools\SaveIncomeTool;
 use App\Modules\Assistant\Mcp\Tools\SaveInvoiceDraftTool;
+use App\Modules\Assistant\Mcp\Tools\SaveJournalEntryTool;
 use App\Modules\Assistant\Mcp\Tools\SaveServiceTool;
 use App\Modules\Assistant\Mcp\Tools\SearchContactsTool;
 use App\Modules\Assistant\Mcp\Tools\StartSubscriptionTool;
@@ -42,10 +44,10 @@ class BackofficeServer extends Server
 {
     protected string $name = 'Fast Backoffice';
 
-    protected string $version = '1.2.0';
+    protected string $version = '1.4.0';
 
     protected string $instructions = <<<'MARKDOWN'
-        Il gestionale dello studio: clienti, siti, domini, preventivi, fatture e cassa. Rispondi in italiano.
+        Il gestionale dello studio: clienti, siti, domini, preventivi, fatture, cassa e diario. Rispondi in italiano.
 
         - Prima di scrivere, cerca il cliente con search_contacts. Se più clienti corrispondono, chiedi quale.
         - Non inventare prezzi, date, partite IVA o scadenze: se manca un dato necessario, chiedilo. I prezzi li decide il titolare; list_services dà quelli del listino.
@@ -55,7 +57,9 @@ class BackofficeServer extends Server
         - Il denaro arrivato per una fattura del gestionale si registra con record_payment, quello senza fattura con save_income.
         - Le fatture il titolare le emette a mano sul portale dell'Agenzia, entro 12 giorni dall'incasso. Dopo una entrata semplice digli il termine; invoices_to_issue dice che cosa manca. Quando ti dà numero e data, segnala con mark_income_invoiced: non dedurli.
         - Il canone di un sito si avvia con start_subscription e prepara solo bozze. Un servizio del listino da solo non fattura nulla.
-        - Per "che cosa abbiamo fatto" usa activity_log per le singole operazioni e monthly_report per i totali.
+        - Per "che cosa abbiamo fatto" usa list_journal per il lavoro svolto, activity_log per le singole operazioni sul gestionale e monthly_report per i totali.
+        - Il diario tiene ciò che non crea un documento. Quando un lavoro, una telefonata o una decisione si chiude, annotalo con save_journal_entry in una o due frasi, collegato al cliente e al sito. Non annotare ciò che un altro strumento ha già registrato.
+        - Se il titolare parla a ruota libera, salva prima il testo integrale come monologue, senza riassumerlo. Poi ricavane decisioni e cose da fare: annotale a parte, brevi, e digli quali hai scritto. I monologhi sono privati: non riportarne le parole in annotazioni, note, preventivi o report.
         - Una modifica cambia solo i campi che passi. Dopo averla fatta, di' che cosa è cambiato e com'era prima.
         - Emettere fatture, inviarle a SdI, inviare preventivi ed eliminare dati si fa solo dal pannello: dai il link della pagina.
         - Il report vede solo ciò che è registrato nel gestionale, non le ore né il lavoro fatto altrove.
@@ -94,5 +98,7 @@ class BackofficeServer extends Server
         SaveIncomeTool::class,
         MonthlyReportTool::class,
         ActivityLogTool::class,
+        ListJournalTool::class,
+        SaveJournalEntryTool::class,
     ];
 }

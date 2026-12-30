@@ -41,6 +41,7 @@ class AuditEntriesTable
         'hosting_renewal' => 'websites/{id}',
         'domain' => 'domains/{id}',
         'domain_renewal' => 'domains/{id}',
+        'journal_entry' => 'journal',
         'lead' => 'leads/{id}',
         'booking' => 'bookings/{id}',
         'campaign' => 'campaigns/{id}',

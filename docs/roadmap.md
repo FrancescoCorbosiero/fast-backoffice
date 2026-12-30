@@ -123,6 +123,7 @@ Photos (docs/pipeline.md §10): no image tool exists in the images (GD only, whi
 - [x] The audit trail says what came through Claude; creating a quote, a website or a domain is now recorded, from the panel too
 - [x] Tools to correct what was registered, so the panel stays closed: accounts, the listino, clients, websites, domains, draft quotes and invoices, expenses; the use cases behind them now write to the audit trail, from the panel too
 - [x] A website's subscription, income without an invoice, and the audit trail by period and contact, from Claude
+- [x] The journal (`Journal`, layer 3): work, calls, decisions, to-dos and private monologues, written and read from Claude, on the contact and website pages and in the month's report
 - [x] Income still to invoice, with the 12-day countdown: a section, reminders on the dashboard, the menu and the client's page, and two tools
 - [x] Connect it from Claude on the production server
 - [ ] Walk the five requests there with real data

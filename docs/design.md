@@ -61,7 +61,7 @@ These are the current stable majors (October 2026); `composer.lock` pins exact v
 6  Assistant        Assistant
 5  Delivery         Pipeline
 4  Growth           Leads · Calendar · Mail
-3  Managed assets   Websites · Domains · Repositories
+3  Managed assets   Websites · Domains · Repositories · Journal
 2  Billing core     Catalog · Cash · Invoicing · Quotes
 1  Parties          Contacts
 0  Platform         Kernel (code only) · Files · Audit · Settings · Scheduling
@@ -98,6 +98,8 @@ The order inside layer 2 follows the money: a payment is a cash movement, so Inv
 **Domains** (3). Registrations: registrar, expiry, auto-renew, renewal cost and cadence in months, link to a website. "Log renewal" (`LogDomainRenewal`) records the cash movement and rolls the expiry forward by whole months, once per period; "expired" is derived by comparing the expiry with today.
 
 **Repositories** (3). Code repositories linked to a website and a client.
+
+**Journal** (3). What happened and creates no document: work done, calls, decisions, to-dos, each on a day and optionally linked to a client and a website, and the owner's monologues. It doesn't repeat the audit trail, which already records every write. A to-do has no state: once done it becomes work, a call or a decision, on the day it was done. A monologue is kept whole (up to 50,000 characters) and private: a database constraint keeps it unlinked, so no contact or website page shows it, and the report leaves it out. Mostly written by Claude through the Assistant; no hours.
 
 **Leads** (4). The sales pipeline (new, contacted, qualified, won, lost) with follow-up dates. `ConvertLead` creates the contact (or takes an existing one), and optionally a quote and a website, in one transaction; the lead is won with the links.
 
