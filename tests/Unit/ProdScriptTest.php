@@ -13,7 +13,7 @@ use Symfony\Component\Process\Process;
  * @param  array<string, string>  $answers
  * @return array{process: Process, calls: list<string>, root: string}
  */
-function runProd(array $arguments, ?string $envFile = "APP_ENV=production\n", array $answers = []): array
+function runProd(array $arguments, ?string $envFile = "APP_ENV=production\n", array $answers = [], ?string $typed = null): array
 {
     $root = sys_get_temp_dir().'/bin-prod-'.bin2hex(random_bytes(6));
     mkdir($root.'/bin', 0o777, true);
@@ -37,6 +37,10 @@ function runProd(array $arguments, ?string $envFile = "APP_ENV=production\n", ar
             *"project.config_files"*) printf '%s' "${STUB_CONFIG_FILES-}" ;;
             *"compose.config-hash"*) printf '%s' "${STUB_STATES-}" ;;
             "image inspect"*) printf '%s' "${STUB_IMAGE-}" ;;
+            *"tar -C"*) tar -cf - -T /dev/null ;;
+            *pg_dump*) [ -z "${STUB_DUMP_FAILS-}" ] || exit 1 ;;
+            *"psql -XAt"*_copy_check*) printf '%s' "${STUB_ROWS_RESTORED-contacts 3}" ;;
+            *"psql -XAt"*) printf '%s' "${STUB_ROWS-contacts 3}" ;;
             *reservedSize*) printf '%s' "${STUB_RESERVED-0}" ;;
         esac
         SH);
@@ -52,6 +56,10 @@ function runProd(array $arguments, ?string $envFile = "APP_ENV=production\n", ar
     }
 
     $process = new Process([$root.'/bin/prod', ...$arguments], $root, $environment);
+    if ($typed !== null) {
+        // At a terminal, as the owner is: util-linux's script gives bin/prod one.
+        $process = new Process(['script', '-qec', $root.'/bin/prod '.implode(' ', $arguments), '/dev/null'], $root, $environment, $typed."\n");
+    }
     $process->run();
 
     $calls = is_file($root.'/calls.log') ? file($root.'/calls.log', FILE_IGNORE_NEW_LINES) : false;
@@ -216,4 +224,48 @@ it('says in the status whether the worker is stopped while the pipeline is off',
 
     expect($stopped['process']->getOutput())->toMatch('/^pipeline-worker +stopped .*yes, PIPELINE_ENABLED is off$/m')
         ->and($running['process']->getOutput())->toMatch('/^pipeline-worker +running .*bin\/prod up stops it$/m');
+});
+
+it('resets only after stopping what writes and checking the copy, then starts everything again', function (): void {
+    $run = runProd(['reset'], typed: 'delete everything');
+    $calls = implode("\n", $run['calls']);
+
+    expect($run['process']->getExitCode())->toBe(0, $run['process']->getOutput());
+    $position = -1;
+    foreach (['php artisan data:reset', 'php artisan down', 'stop horizon scheduler', 'pg_dump', 'pg_restore', '_copy_check', 'php artisan data:reset --copy=backups/before-reset-', 'pipeline-uploads -mindepth 1 -delete', 'FLUSHALL', 'php artisan up', 'up -d --no-deps horizon scheduler'] as $step) {
+        $next = strpos($calls, $step, $position + 1);
+        expect($next)->not->toBeFalse($step);
+        $position = (int) $next;
+    }
+});
+
+it('empties nothing when the copy fails, and starts everything again', function (array $answers): void {
+    $run = runProd(['reset'], answers: $answers, typed: 'delete everything');
+    $calls = implode("\n", $run['calls']);
+
+    expect($run['process']->getExitCode())->toBe(1)
+        ->and($run['process']->getOutput())->toContain('nothing was changed')
+        ->and($calls)->not->toContain('--copy=')->not->toContain('-delete')->not->toContain('FLUSHALL')
+        ->and($calls)->toContain('php artisan up')->toContain('up -d --no-deps horizon scheduler');
+})->with([
+    'no dump' => [['STUB_DUMP_FAILS' => '1']],
+    'a table differs' => [['STUB_ROWS_RESTORED' => 'contacts 2']],
+    'nothing to compare' => [['STUB_ROWS' => '', 'STUB_ROWS_RESTORED' => '']],
+]);
+
+it('resets only for a person who types the words', function (?string $typed, string $says): void {
+    $run = runProd(['reset'], typed: $typed);
+
+    expect($run['process']->getExitCode())->toBe(1)
+        ->and($run['process']->getOutput().$run['process']->getErrorOutput())->toContain($says)
+        ->and(implode("\n", $run['calls']))->not->toContain('--copy=')->not->toContain('artisan down');
+})->with([
+    'no terminal' => [null, 'a person at a terminal'],
+    'something else' => ['yes', 'nothing was changed'],
+]);
+
+it('does not reset under a running pipeline worker', function (): void {
+    $run = runProd(['reset'], answers: ['STUB_WORKER' => "w0rker\n"], typed: 'delete everything');
+
+    expect($run['process']->getExitCode())->toBe(1)->and(implode("\n", $run['calls']))->not->toContain('data:reset');
 });

@@ -47,6 +47,7 @@ fast-backoffice is a single-user back office for an Italian web studio: clients 
 | Serve locally | `php artisan serve` (then `/admin`) |
 | Docker development environment | `docker compose up -d` (the first start installs and migrates), then the commands above through `docker compose exec app …` |
 | Production on the server (status, up, deploy, artisan, logs, backups, restore drill) | `bin/prod help`: every command runs Compose with `.env.production` and the production files; `docs/runbook.md` |
+| Empty all the work data and start over / go back to the copy it took (production, the owner at a terminal; runbook §8) | `bin/prod reset` · `bin/prod reset-undo backups/<copy>.dump` |
 | Send a test email now and see the provider's answer | `php artisan mail:test you@example.test` (`bin/prod mail-test` in production) |
 
 Tests run on PostgreSQL: `phpunit.xml` points at `fast_backoffice_test` on `127.0.0.1` with user and password `fast` (CI overrides these with its service container; `docker/pgsql/create-test-database.sql` creates it in Docker). The Docker images run PHP 8.4; `composer.lock` is resolved for PHP 8.3 so it installs on both.

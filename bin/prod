@@ -28,6 +28,8 @@ Usage: bin/prod <command>
   shell [service]       a shell in a container (app when none is named)
   backup                back up the database and the photos now
   restore-drill         the monthly restore drill (runbook §4)
+  reset                 start over: empty all the work data, after a verified copy (runbook §8)
+  reset-undo <copy>     put back the copy a reset took
   compose <args...>     any other docker compose command, with the same files
 
 Every command runs Docker Compose with .env.production and the production
@@ -273,6 +275,121 @@ restore_drill() {
     note 'Compare the contacts and invoices above with the panel; the scratch database is already dropped.'
 }
 
+# --- Starting over (runbook §8) ---------------------------------------------
+
+# Typed on a terminal: never piped in, never by a script.
+confirm() {
+    local answer
+    [ -t 0 ] || fail 'this needs a person at a terminal.'
+    printf '\nType "%s" to go on, anything else to stop: ' "$1"
+    read -r answer || answer=''
+    [ "$answer" = "$1" ] || fail 'stopped: nothing was changed.'
+}
+
+# A command in the pgsql container; $POSTGRES_USER and $POSTGRES_DB are its own.
+in_pgsql() {
+    compose exec -T pgsql sh -c "$1"
+}
+
+# Nothing may write between the copy and the reset. Whatever happens next,
+# the services come back when bin/prod exits.
+pause_services() {
+    trap resume_services EXIT
+    compose exec -T app php artisan down </dev/null
+    compose stop horizon scheduler
+}
+
+resume_services() {
+    trap - EXIT
+    compose exec -T app php artisan up </dev/null || true
+    compose up -d --no-deps horizon scheduler || printf 'bin/prod: horizon and scheduler did not start: bin/prod up\n' >&2
+}
+
+# Every table with its number of rows, in one line per table.
+readonly row_counts_sql="SELECT table_name || ' ' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', table_name), false, true, '')))[1]::text FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1"
+
+# Writes backups/<name>.dump and .photos.tar, and restores the dump into a
+# scratch database to compare every table. Sets $copy; any failure stops.
+copy=''
+take_copy() {
+    local live restored
+    mkdir -p backups
+    chmod 700 backups
+    copy="backups/$1-$(date -u +%Y-%m-%dT%H%M%SZ).dump"
+    (
+        umask 077
+        # shellcheck disable=SC2016
+        in_pgsql 'pg_dump -U "$POSTGRES_USER" -Fc --no-owner --no-privileges "$POSTGRES_DB"' </dev/null >"$copy" \
+            && compose exec -T app tar -C storage/app/pipeline-uploads -cf - . </dev/null >"${copy%.dump}.photos.tar"
+    ) || fail "the copy failed: nothing was changed."
+    tar -tf "${copy%.dump}.photos.tar" >/dev/null || fail 'the copy of the photos is not readable: nothing was changed.'
+
+    # shellcheck disable=SC2016
+    in_pgsql 'dropdb -U "$POSTGRES_USER" --if-exists "${POSTGRES_DB}_copy_check" && createdb -U "$POSTGRES_USER" "${POSTGRES_DB}_copy_check"' </dev/null \
+        && in_pgsql 'pg_restore -U "$POSTGRES_USER" --exit-on-error --no-owner --no-privileges -d "${POSTGRES_DB}_copy_check"' <"$copy" \
+        || fail 'the copy does not restore: nothing was changed.'
+    # shellcheck disable=SC2016
+    live=$(in_pgsql 'psql -XAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<<"$row_counts_sql") || fail 'could not check the copy: nothing was changed.'
+    # shellcheck disable=SC2016
+    restored=$(in_pgsql 'psql -XAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "${POSTGRES_DB}_copy_check"' <<<"$row_counts_sql") || fail 'could not check the copy: nothing was changed.'
+    # shellcheck disable=SC2016
+    in_pgsql 'dropdb -U "$POSTGRES_USER" --if-exists "${POSTGRES_DB}_copy_check"' </dev/null
+    [ -n "$live" ] && [ "$live" = "$restored" ] || fail 'the copy differs from the database: nothing was changed.'
+    note "Copy taken and checked, every table matches: $copy"
+}
+
+# Sessions, cache and queued jobs speak of records that are gone.
+forget_redis() {
+    compose exec -T redis redis-cli FLUSHALL </dev/null
+}
+
+reset() {
+    [ $# -eq 0 ] || fail 'usage: bin/prod reset'
+    if [ -n "$(compose_worker ps -q pipeline-worker 2>/dev/null)" ]; then
+        fail 'the pipeline worker is running: turn the pipeline off first (PIPELINE_ENABLED, then bin/prod up).'
+    fi
+
+    note 'This empties all the work data: clients, websites, domains, quotes, drafts, cash, journal, change requests, audit.'
+    # Shows what goes and refuses when there are fiscal documents.
+    compose exec -T app php artisan data:reset </dev/null || fail 'stopped: nothing was changed.'
+    note 'Kept: your sign-in, the settings, the cash categories, the link with Claude. A copy is taken first.'
+    confirm 'delete everything'
+
+    pause_services
+    take_copy before-reset
+    compose exec -T app php artisan data:reset --copy="$copy" </dev/null || fail 'the reset failed: the database is as it was.'
+    compose exec -T app find storage/app/pipeline-uploads -mindepth 1 -delete </dev/null || note 'Some photos of change requests could not be deleted.'
+    forget_redis || note 'Redis could not be emptied: bin/prod compose exec redis redis-cli FLUSHALL'
+    resume_services
+
+    note "Done: the back office is empty. Sign in again. To go back: bin/prod reset-undo $copy"
+}
+
+reset_undo() {
+    local from=${1-} photos
+    [ $# -eq 1 ] && [ -f "$from" ] || fail 'usage: bin/prod reset-undo backups/<copy>.dump'
+    photos="${from%.dump}.photos.tar"
+    [ -f "$photos" ] || fail "$photos is missing: it belongs with the copy."
+    in_pgsql 'pg_restore --list >/dev/null' <"$from" || fail "$from is not a readable copy."
+
+    note "This replaces everything in the back office with $from. What was entered since goes:"
+    compose exec -T app php artisan data:reset </dev/null || fail 'stopped: nothing was changed.'
+    confirm 'put it back'
+
+    pause_services
+    take_copy before-undo
+    # One transaction: either all of the copy is back or nothing changed.
+    # shellcheck disable=SC2016
+    in_pgsql 'pg_restore -U "$POSTGRES_USER" --clean --if-exists --single-transaction --exit-on-error --no-owner --no-privileges -d "$POSTGRES_DB"' <"$from" \
+        || fail 'the copy could not be put back: the database is as it was.'
+    compose exec -T app php artisan migrate --force </dev/null
+    compose exec -T app tar -C storage/app/pipeline-uploads -xf - <"$photos" || note 'The photos of change requests could not be put back.'
+    forget_redis || note 'Redis could not be emptied: bin/prod compose exec redis redis-cli FLUSHALL'
+    resume_services
+
+    note "Done: $from is back. What was there a moment ago: $copy"
+}
+
 logs() {
     [ $# -gt 0 ] || set -- app horizon scheduler web
     if [ -t 1 ]; then
@@ -310,6 +427,8 @@ main() {
             [ $# -gt 0 ] || fail 'usage: bin/prod mail-test <address> [--mailer=<name>]'
             compose exec app php artisan mail:test "$@"
             ;;
+        reset) reset ;;
+        reset-undo) reset_undo "$@" ;;
         logs) logs "$@" ;;
         shell) compose exec "${1:-app}" sh ;;
         backup) compose exec -T backup backup ;;

@@ -14,6 +14,7 @@
 /.zed
 /auth.json
 /docker/secrets
+/backups
 /public/css/filament
 /public/fonts/filament
 /public/js/filament

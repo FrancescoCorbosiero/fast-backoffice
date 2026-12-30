@@ -118,3 +118,27 @@ Only in `.env.production` on the server, never in the repository or the database
 ## 7. Toolchain
 
 The images run PHP 8.4; `composer.lock` is resolved for PHP 8.3 (`config.platform.php`) so the same lock installs on both. Moving the lock to 8.4 and Pest to 5 is a one-line change in `composer.json` once every development machine is on 8.4 (roadmap, phase 8).
+
+## 8. Starting over
+
+```bash
+bin/prod reset
+```
+
+It empties all the work data and keeps what makes the back office yours. It shows how many rows go from each table, waits for `delete everything` typed at a terminal, stops everything that writes, takes a copy, restores the copy into a scratch database and compares every table, and only then empties the live one. If any step before that fails, nothing has changed and the services come back.
+
+- **Emptied**: contacts, websites, domains, repositories, leads, bookings, quotes, draft invoices, subscriptions, accounts, movements, the listino, the journal, campaigns, change requests with their photos, stored files' records, the runs of the jobs, the audit trail, document counters; and Redis (sessions, cache, queue), so you sign in again.
+- **Kept**: your user with two-factor authentication, the settings, the cash categories, the changed schedules, the link with Claude, `.env.production`, the certificates.
+- **Refused** when there is an issued or a received invoice: fiscal documents are kept by law.
+- Ids don't start over: old checkouts and files are named after them. The files in the bucket, and the pipeline's checkouts and previews, stay; only their records go.
+- Upcoming Cal.com bookings come back with the next `calendar.sync`: they live there.
+
+The copy is in `backups/` in the checkout (readable by you only, outside git and the images): `before-reset-<date>.dump` and its `.photos.tar`. It holds clients' data and is on the same disk: move it off the server or delete it once you are sure. To go back to it, which first takes a copy of what is there now:
+
+```bash
+bin/prod reset-undo backups/before-reset-<date>.dump
+```
+
+It is for going back soon: after a later version has added tables, restore the copy with that version's code (`git checkout`) instead.
+
+**Why not `docker compose down -v`**: it deletes every volume of the project. That is also your user, two-factor authentication, the settings, the link with Claude and Caddy's certificates, with no copy; afterwards the database has no tables until you repeat steps 4 and 5 of §2.
