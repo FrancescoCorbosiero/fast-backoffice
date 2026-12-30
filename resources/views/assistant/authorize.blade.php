@@ -24,9 +24,10 @@
     <p>Potrà:</p>
     <ul>
         <li>leggere clienti, siti, fatture, preventivi e cassa;</li>
-        <li>registrare clienti, siti, domini, preventivi e incassi.</li>
+        <li>registrare e correggere clienti, siti, domini, conti, listino, spese e bozze di preventivi e fatture;</li>
+        <li>registrare incassi.</li>
     </ul>
-    <p>Non potrà emettere fatture né inviarle a SdI.</p>
+    <p>Non potrà emettere fatture né inviarle a SdI, inviare email ai clienti o eliminare dati.</p>
     <p class="muted">Accesso come {{ $user->email }}. Dopo la conferma torni su {{ parse_url((string) request()->query('redirect_uri', $client->redirect_uris[0] ?? ''), PHP_URL_HOST) }}.</p>
     <p class="muted">Conferma solo se hai avviato tu il collegamento da Claude, in questo momento.</p>
     <div class="actions">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Quotes\Actions;
 
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Invoicing\Data\LineInput;
 use App\Modules\Invoicing\Queries\DocumentFigures;
 use App\Modules\Quotes\Data\QuoteData;
@@ -23,6 +24,7 @@ final readonly class UpdateQuote
     public function __construct(
         private ConnectionInterface $db,
         private DocumentFigures $figures,
+        private RecordAuditEntry $audit,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ final readonly class UpdateQuote
                 throw new LogicException("Quote {$quoteId} is {$quote->status->value}: an answered quote doesn't change.");
             }
 
+            $totalBefore = $quote->toData()->total->toDecimalString();
             $issuedOn = ($input->issuedOn ?? $quote->issued_on)->startOfDay();
 
             $quote->forceFill([
@@ -58,7 +61,10 @@ final readonly class UpdateQuote
                 'pdf_file_id' => null,
             ])->save();
 
-            return $quote->toData();
+            $data = $quote->toData();
+            $this->audit->record('quotes.quote.updated', $data->reference(), ['number' => $data->numberText, 'total_before' => $totalBefore, 'total_after' => $data->total->toDecimalString()]);
+
+            return $data;
         });
     }
 }

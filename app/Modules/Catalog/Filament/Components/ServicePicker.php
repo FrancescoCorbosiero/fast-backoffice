@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Filament\Components;
 
 use App\Modules\Catalog\Filament\Resources\Services\ServiceResource;
-use App\Modules\Catalog\Models\Service;
 use App\Modules\Catalog\Queries\Services;
 use Filament\Forms\Components\Select;
 use Illuminate\Support\HtmlString;
@@ -31,6 +30,6 @@ final class ServicePicker
                 : null)
             ->createOptionModalHeading('Nuovo servizio nel listino')
             ->createOptionForm(ServiceResource::fields())
-            ->createOptionUsing(fn (array $data): int => Service::query()->create([...ServiceResource::toAttributes($data), 'sort' => ServiceResource::nextSort()])->id);
+            ->createOptionUsing(fn (array $data): int => ServiceResource::save($data)->id);
     }
 }

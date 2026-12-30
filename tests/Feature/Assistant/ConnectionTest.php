@@ -83,7 +83,8 @@ it('connects Claude after the owner signs in and approves, and signs what it wri
     $owner = User::factory()->create();
     $tokens = connectClaude($this, $owner);
 
-    $this->withToken($tokens['access'])->postJson('/mcp', rpc('tools/list'))->assertOk()->assertJsonPath('result.tools.0.name', 'search_contacts');
+    $this->withToken($tokens['access'])->postJson('/mcp', rpc('tools/list'))->assertOk()->assertJsonPath('result.tools.0.name', 'search_contacts')
+        ->assertJsonCount(19, 'result.tools')->assertJsonMissingPath('result.nextCursor'); // all in one page
     $this->withToken($tokens['access'])->postJson('/mcp', rpc('tools/call', [
         'name' => 'register_client',
         'arguments' => ['contact' => ['kind' => 'company', 'business_name' => 'Fioreria Prova Srl']],
@@ -134,7 +135,7 @@ it('offers no tool that issues, sends, deploys or deletes', function (): void {
     }
 
     // A new tool is added here on purpose: Claude can call it without asking (docs/assistant.md).
-    expect($names)->toBe(['search_contacts', 'contact_overview', 'register_client', 'list_services', 'create_quote', 'find_invoices', 'late_payments', 'list_accounts', 'record_payment', 'monthly_report']);
+    expect($names)->toBe(['search_contacts', 'contact_overview', 'register_client', 'update_client', 'update_website', 'update_domain', 'list_services', 'save_service', 'create_quote', 'update_quote', 'find_invoices', 'save_invoice_draft', 'late_payments', 'record_payment', 'list_accounts', 'save_account', 'list_expenses', 'save_expense', 'monthly_report']);
 });
 
 it('opens nothing while it is switched off', function (): void {

@@ -18,6 +18,15 @@ final readonly class Services
             ->map(fn (Service $service): ServiceData => $service->toData())->all());
     }
 
+    /**
+     * @return list<ServiceData> the switched-off ones too
+     */
+    public function all(): array
+    {
+        return array_values(Service::query()->orderBy('sort')->orderBy('name')->get()
+            ->map(fn (Service $service): ServiceData => $service->toData())->all());
+    }
+
     public function find(int $id): ?ServiceData
     {
         return Service::query()->find($id)?->toData();

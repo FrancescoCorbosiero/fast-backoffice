@@ -8,7 +8,6 @@ use App\Modules\Assistant\Actions\RegisterClient;
 use App\Modules\Assistant\Data\ClientRegistration;
 use App\Modules\Assistant\Support\Present;
 use App\Modules\Assistant\Support\Rules;
-use App\Modules\Contacts\Data\ContactData;
 use App\Support\Shape;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -109,21 +108,10 @@ class RegisterClientTool extends Tool
         return Response::structured([
             'contact_created' => $registered->contactCreated,
             'contact' => Present::contact($registered->contact),
-            'missing_for_invoicing' => self::missingForInvoicing($registered->contact),
+            'missing_for_invoicing' => Present::missingForInvoicing($registered->contact),
             'website' => $registered->website === null ? null : Present::website($registered->website),
             'domain' => $registered->domain === null ? null : Present::domain($registered->domain),
         ]);
-    }
-
-    /**
-     * @return list<string> what an invoice will need and the contact doesn't have yet
-     */
-    private static function missingForInvoicing(ContactData $contact): array
-    {
-        return array_values(array_filter([
-            $contact->vatNumber === null && $contact->taxCode === null ? 'partita IVA o codice fiscale' : null,
-            $contact->address->isComplete() ? null : 'indirizzo completo (via, CAP, comune, provincia)',
-        ]));
     }
 
     /**

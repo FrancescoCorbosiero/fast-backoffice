@@ -6,6 +6,7 @@ namespace App\Modules\Invoicing\Queries;
 
 use App\Modules\Invoicing\Actions\CreateDraft;
 use App\Modules\Invoicing\Data\DocumentTotals;
+use App\Modules\Invoicing\Data\InvoiceData;
 use App\Modules\Invoicing\Data\LineInput;
 use App\Modules\Invoicing\Data\PartySnapshot;
 use App\Modules\Invoicing\DocumentContext;
@@ -40,6 +41,16 @@ final readonly class DocumentFigures
         CreateDraft::validateLines($lines);
 
         return $this->context->compute($lines, $this->currency(), chargeStampDuty: false);
+    }
+
+    /**
+     * What a draft invoice would come to if it were issued now.
+     *
+     * @throws ValidationException when a line can't be priced
+     */
+    public function ofDraft(InvoiceData $draft): DocumentTotals
+    {
+        return $this->context->compute($draft->lines, $draft->currency)['totals'];
     }
 
     public function seller(): PartySnapshot

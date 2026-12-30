@@ -39,3 +39,27 @@ function registerJobs(array $jobs): void
 {
     app()->instance(JobRegistry::class, new JobRegistry($jobs));
 }
+
+/**
+ * @param  class-string<Laravel\Mcp\Server\Tool>  $tool
+ * @param  array<string, mixed>  $arguments
+ */
+function claude(string $tool, array $arguments = []): Laravel\Mcp\Server\Testing\TestResponse
+{
+    return App\Modules\Assistant\Mcp\BackofficeServer::actingAs(User::query()->first() ?? User::factory()->create())->tool($tool, $arguments);
+}
+
+/**
+ * @param  class-string<Laravel\Mcp\Server\Tool>  $tool
+ * @param  array<string, mixed>  $arguments
+ * @return array<string, mixed>
+ */
+function claudeReads(string $tool, array $arguments = []): array
+{
+    $data = [];
+    claude($tool, $arguments)->assertOk()->assertStructuredContent(function (Illuminate\Testing\Fluent\AssertableJson $json) use (&$data): void {
+        $data = $json->etc()->toArray();
+    });
+
+    return $data;
+}

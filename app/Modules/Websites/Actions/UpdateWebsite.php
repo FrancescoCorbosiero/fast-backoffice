@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Websites\Actions;
 
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Websites\Data\WebsiteData;
 use App\Modules\Websites\Data\WebsiteInput;
 use App\Modules\Websites\Models\Website;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Validation\ValidationException;
 
 final readonly class UpdateWebsite
 {
-    public function __construct(private CreateWebsite $create) {}
+    public function __construct(
+        private ConnectionInterface $db,
+        private CreateWebsite $create,
+        private RecordAuditEntry $audit,
+    ) {}
 
     /**
      * @throws ValidationException
@@ -27,8 +33,17 @@ final readonly class UpdateWebsite
             $attributes['hosting_started_on'] = $website->hosting_started_on->toDateString();
         }
 
-        $website->fill($attributes)->save();
+        return $this->db->transaction(function () use ($website, $attributes): WebsiteData {
+            $website->fill($attributes);
+            $changed = array_keys($website->getDirty());
+            $website->save();
+            $data = $website->toData();
 
-        return $website->toData();
+            if ($changed !== []) {
+                $this->audit->record('websites.website.updated', $data->reference(), ['name' => $data->name, 'changed' => $changed]);
+            }
+
+            return $data;
+        });
     }
 }

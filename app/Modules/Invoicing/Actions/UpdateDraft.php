@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Invoicing\Actions;
 
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Invoicing\Data\DraftInput;
 use App\Modules\Invoicing\Data\InvoiceData;
 use App\Modules\Invoicing\DocumentContext;
@@ -18,6 +19,7 @@ final readonly class UpdateDraft
     public function __construct(
         private ConnectionInterface $db,
         private DocumentContext $context,
+        private RecordAuditEntry $audit,
     ) {}
 
     /**
@@ -42,9 +44,16 @@ final readonly class UpdateDraft
                 'lines' => $input->linesToArray(),
                 'payment_terms_days' => $input->paymentTermsDays ?? $invoice->payment_terms_days,
                 'notes' => $input->notes,
-            ])->save();
+            ]);
+            $changed = array_keys($invoice->getDirty());
+            $invoice->save();
+            $data = $invoice->toData();
 
-            return $invoice->toData();
+            if ($changed !== []) {
+                $this->audit->record('invoicing.draft.updated', $data->reference(), ['customer' => $data->customerName, 'changed' => $changed]);
+            }
+
+            return $data;
         });
     }
 }

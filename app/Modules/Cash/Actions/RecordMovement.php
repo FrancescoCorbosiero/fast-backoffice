@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Cash\Actions;
 
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Cash\Data\MovementData;
 use App\Modules\Cash\Data\MovementInput;
 use App\Modules\Cash\Events\MovementRecorded;
@@ -24,6 +25,7 @@ final readonly class RecordMovement
     public function __construct(
         private ConnectionInterface $db,
         private Dispatcher $events,
+        private RecordAuditEntry $audit,
     ) {}
 
     /**
@@ -36,6 +38,11 @@ final readonly class RecordMovement
         return $this->db->transaction(function () use ($input): MovementData {
             $movement = Movement::query()->create(self::attributes($input));
             $data = $movement->toData();
+
+            // An allocated movement is part of an action its own module records.
+            if ($input->allocation === null) {
+                $this->audit->record('cash.movement.recorded', $data->reference(), ['amount' => $data->signedAmount()->toDecimalString(), 'description' => $data->description]);
+            }
 
             $this->events->dispatch(new MovementRecorded($data->id, $input->allocation?->toString()));
 

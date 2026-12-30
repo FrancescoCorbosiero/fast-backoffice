@@ -8,11 +8,14 @@ A Claude session may call any tool of a connector without asking the owner first
 
 | Claude does it | Only the panel does it |
 |---|---|
-| Register a client, website, domain | Edit, merge or delete them |
-| Write a draft quote | Send, accept or delete it |
+| Register and correct a client, website, domain | Merge or delete them; suspend or close a website; change email consent |
+| Open and correct accounts, services of the listino, expenses | Delete an expense; correct one that belongs to a renewal, an invoice or a transfer |
+| Write and correct a draft quote | Send, accept or delete it; rework one already sent |
+| Write and correct a draft invoice | Delete it, issue it, void or credit an invoice; send it to SdI; mark it as sent |
 | Record a payment on an issued invoice | Remove a payment |
-| Read invoices, late payments, the month | Create, issue, void or credit an invoice; send it to SdI; mark it as sent |
-| | Approve a change request, start a campaign, run a scheduled job, change settings |
+| Read invoices, late payments, expenses, the month | Approve a change request, start a campaign, run a scheduled job, change settings |
+
+An edit can be undone because it says what it replaced: every `update_*` and `save_*` tool answers with each changed field before and after, and the audit trail keeps the figures that matter (prices, opening balances, expiry dates, totals).
 
 Adding a tool means adding it to the list in `tests/Feature/Assistant/ConnectionTest.php`, on purpose.
 
@@ -22,15 +25,20 @@ Adding a tool means adding it to the list in `tests/Feature/Assistant/Connection
 |---|---|
 | `search_contacts`, `contact_overview` | Finds a contact; one client with websites, domains, latest quotes and invoices |
 | `register_client` | Client, website and domain, linked, in one transaction (`Actions\RegisterClient`) |
-| `list_services`, `create_quote` | The price list; a numbered draft quote |
-| `find_invoices`, `list_accounts`, `record_payment` | Finds an invoice; the accounts; a payment through Invoicing's `RecordPayment` |
+| `update_client`, `update_website`, `update_domain` | Change the fields that are passed and no other; an empty string clears one |
+| `list_services`, `save_service` | The price list; adds a service or corrects one. VAT follows the studio's regime |
+| `create_quote`, `update_quote` | A numbered draft quote; its correction while it is a draft |
+| `find_invoices`, `save_invoice_draft` | Finds an invoice; writes or corrects a draft, which has no number |
+| `list_accounts`, `save_account` | The accounts with their balance, and the expense categories; opens or corrects an account |
+| `record_payment` | A payment through Invoicing's `RecordPayment` |
+| `list_expenses`, `save_expense` | The expenses of a period; records one (with a new category if needed) or corrects it |
 | `late_payments` | Who owes past the due date (`Queries\LateCustomers`) |
 | `monthly_report` | The month (`Queries\BuildPeriodReport`) |
 
 They call the same use cases as the panel, so every rule holds here too. On top of those:
 
 - **Nothing is guessed.** An amount like `1.500` is refused (it could be 1,5 or 1500), and so is a VAT number that can't be read, which the panel's form would report on the field.
-- **Doubles are stopped.** A client with the same name or email, and a second payment with the same amount and day, need an explicit confirmation.
+- **Doubles are stopped.** A client with the same name or email, and a second payment or expense with the same amount and day, need an explicit confirmation. Two accounts or two services can't share a name, nor two drafts of a client the same lines: only the panel could delete the extra one.
 - **"Late" is never stored.** It follows from due dates and payments, less the credit notes issued. An invoice that was never issued here can't be late.
 - **The report sees the back office only**: not hours, not work done elsewhere.
 - VAT on a quote follows the studio's tax regime unless the line says otherwise.
@@ -57,7 +65,7 @@ On the server:
 2. `bin/prod up`.
 3. In the panel, turn on the second factor in your profile if it is off: whoever signs in to the panel can approve a connector.
 
-In Claude: Settings › Connectors › Add custom connector, with the address `https://<domain>/mcp`. Then sign in and approve, and turn the connector on in the project.
+In Claude: Customize › Connectors › Add custom connector, with the address `https://<domain>/mcp`. Then sign in and approve, and turn the connector on in the project. After a deploy that changes the tools, a conversation already open may keep the old list: start a new one.
 
 A firewall or Cloudflare in front of the site must let Claude's servers reach `/mcp`, `/oauth/*` and `/.well-known/*` without a browser challenge.
 

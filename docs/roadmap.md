@@ -121,9 +121,12 @@ Photos (docs/pipeline.md §10): no image tool exists in the images (GD only, whi
 - [x] OAuth for the owner through Passport, only towards Claude; `assistant:keys`, `assistant:disconnect`
 - [x] Tools for five requests: register a client with website and domain, the month's report, a draft quote, who is late, an invoice paid
 - [x] The audit trail says what came through Claude; creating a quote, a website or a domain is now recorded, from the panel too
-- [ ] Connect it from Claude on the production server, and walk the five requests
+- [x] Tools to correct what was registered, so the panel stays closed: accounts, the listino, clients, websites, domains, draft quotes and invoices, expenses; the use cases behind them now write to the audit trail, from the panel too
+- [x] Connect it from Claude on the production server
+- [ ] Walk the five requests there with real data
+- [ ] Confirm issuing, sending and deleting without opening the panel
 
-Notes: `laravel/mcp` and `laravel/passport` were added. Claude may call any tool without asking, so what can't be undone is not a tool ([assistant.md §1](assistant.md)). The whole flow (registration, approval, token, call, renewal) is tested against the app, but not yet with Claude itself.
+Notes: `laravel/mcp` and `laravel/passport` were added. Claude may call any tool without asking, so what can't be undone is not a tool ([assistant.md §1](assistant.md)). The whole flow (registration, approval, token, call, renewal) is tested against the app; on the production server Claude has connected and read, not yet written.
 
 ## Journeys
 

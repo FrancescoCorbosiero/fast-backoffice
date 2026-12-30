@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Cash\Filament\Resources\Accounts\Pages;
 
+use App\Modules\Cash\Actions\SaveAccount;
+use App\Modules\Cash\Data\AccountInput;
 use App\Modules\Cash\Filament\Components\Amounts;
 use App\Modules\Cash\Filament\Resources\Accounts\AccountResource;
+use App\Modules\Cash\Models\Account;
+use App\Support\Filament\FormErrors;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
+use LogicException;
 
 class EditAccount extends EditRecord
 {
@@ -24,12 +31,19 @@ class EditAccount extends EditRecord
         return $data;
     }
 
-    protected function mutateFormDataBeforeSave(array $data): array
+    protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        $data['opening_balance_cents'] = Amounts::cents($data['opening_balance'] ?? '0');
-        unset($data['opening_balance'], $data['movements_balance']);
+        if (! $record instanceof Account) {
+            throw new LogicException('The page edits accounts.');
+        }
 
-        return $data;
+        try {
+            app(SaveAccount::class)->save(AccountInput::fromArray($data), $record->id);
+        } catch (ValidationException $exception) {
+            FormErrors::onSchema($this->form, $exception);
+        }
+
+        return $record->refresh();
     }
 
     protected function getRedirectUrl(): string
