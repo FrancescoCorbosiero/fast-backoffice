@@ -62,7 +62,8 @@ final readonly class SaveRepository
         try {
             $this->db->transaction(fn () => Repository::query()->whereKey($repositoryId)->delete());
         } catch (QueryException $exception) {
-            if ($exception->getCode() !== '23503') {
+            // PostgreSQL 18 reports a RESTRICT as 23001; earlier versions as 23503.
+            if (! in_array($exception->getCode(), ['23001', '23503'], true)) {
                 throw $exception;
             }
 
