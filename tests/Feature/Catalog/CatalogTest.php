@@ -41,6 +41,7 @@ it('manages the catalog from the panel with prices and VAT as people write them'
     Livewire::test(ManageServices::class)
         ->assertCanSeeTableRecords([$service, $hosting])->assertCanNotSeeTableRecords([$retired])
         ->filterTable('is_active', false)->assertCanSeeTableRecords([$retired])->assertCanNotSeeTableRecords([$service])
+        ->filterTable('is_active', true) // Filament only moves rows the list is showing
         ->call('reorderTable', [$hosting->id, $service->id]);
 
     expect($hosting->refresh()->sort)->toBeLessThan($service->refresh()->sort)
