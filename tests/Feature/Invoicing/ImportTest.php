@@ -121,4 +121,4 @@ it('round-trips: an exported XML imports back to the same document', function ()
 
 it('reads the number out of common Numero formats', function (string $numero, int $expected): void {
     expect(ImportFatturaPa::numberFrom($numero))->toBe($expected);
-})->with([['7/2026', 7], ['2026/007', 7], ['FT-0007', 7], ['12', 12]]);
+})->with([['7/2026', 7], ['2026/007', 7], ['FT-0007', 7], ['2027/012-ABC', 12], ['ABC 12/2027', 12], ['12', 12]]);

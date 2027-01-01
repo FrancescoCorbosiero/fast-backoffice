@@ -17,6 +17,7 @@ use App\Modules\Invoicing\Events\InvoiceIssued;
 use App\Modules\Invoicing\Integrations\FatturaPa\FatturaPaValidator;
 use App\Modules\Invoicing\Integrations\FatturaPa\FatturaPaWriter;
 use App\Modules\Invoicing\Integrations\Pdf\CourtesyPdfRenderer;
+use App\Modules\Invoicing\InvoiceNumbers;
 use App\Modules\Invoicing\Models\Invoice;
 use App\Modules\Settings\Enums\RegimeFiscale;
 use Carbon\CarbonImmutable;
@@ -43,6 +44,7 @@ final readonly class IssueInvoice
         private ConnectionInterface $db,
         private DocumentContext $context,
         private NumberSequence $sequence,
+        private InvoiceNumbers $numbers,
         private FatturaPaWriter $writer,
         private FatturaPaValidator $validator,
         private CourtesyPdfRenderer $pdf,
@@ -71,9 +73,15 @@ final readonly class IssueInvoice
 
             $series = $this->context->series()->get($invoice->series);
             $year = $issuedOn->year;
-            $number = $this->sequence->next($series->code, $year, $series->openingNumberFor($year));
+            $client = $this->context->customer($invoice->contact_id)->code;
 
-            $data = $this->finalise($invoice, $issuedOn, $year, $number, $series->render($number, $year));
+            if ($series->needsClient() && $client === null) {
+                throw ValidationException::withMessages(['contact_id' => 'Il contatto non ha un codice cliente, che fa parte del numero della fattura: aggiungilo alla sua scheda.']);
+            }
+
+            $number = $this->numbers->allocate($series, $year);
+
+            $data = $this->finalise($invoice, $issuedOn, $year, $number, $series->render($number, $year, $client));
 
             $this->audit->record('invoicing.invoice.issued', $data->reference(), ['number' => $data->numberText, 'type' => $invoice->type->value, 'total' => $data->total->toDecimalString(), 'customer' => $data->customerName]);
             $this->events->dispatch(new InvoiceIssued($invoice->id));

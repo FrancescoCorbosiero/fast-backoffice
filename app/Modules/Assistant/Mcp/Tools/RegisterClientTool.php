@@ -38,6 +38,7 @@ class RegisterClientTool extends Tool
             'contact_id' => $schema->integer()->description('Id di un cliente già presente. In alternativa a contact.'),
             'contact' => $schema->object([
                 'kind' => $schema->string()->enum(['company', 'individual'])->description('company: azienda, con business_name. individual: persona, con first_name e last_name.')->required(),
+                'code' => $schema->string()->description('Codice cliente nel numero delle fatture (2027/001-ABC), da 2 a 5 lettere. Se assente lo assegna il gestionale, dal nome.'),
                 'business_name' => $schema->string()->description('Ragione sociale.'),
                 'first_name' => $schema->string(),
                 'last_name' => $schema->string(),

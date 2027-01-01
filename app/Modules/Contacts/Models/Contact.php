@@ -40,6 +40,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $email_suppressed_at
  * @property ?string $email_suppression_reason
  * @property ?string $notes
+ * @property ?string $code
  * @property ?int $merged_into_id
  */
 class Contact extends Model
@@ -124,6 +125,7 @@ class Contact extends Model
             emailSuppressedAt: $this->email_suppressed_at,
             emailSuppressionReason: $this->email_suppression_reason,
             notes: $this->notes,
+            code: $this->code,
         );
     }
 }

@@ -45,7 +45,7 @@ class BackofficeServer extends Server
 {
     protected string $name = 'Fast Backoffice';
 
-    protected string $version = '1.5.0';
+    protected string $version = '1.6.0';
 
     protected string $instructions = <<<'MARKDOWN'
         Il gestionale dello studio: clienti, siti, domini, repository, preventivi, fatture, cassa e diario. Rispondi in italiano.
@@ -59,6 +59,7 @@ class BackofficeServer extends Server
         - Lavora da qui e non mandare il titolare nel pannello per ciò che uno strumento sa fare: conti, listino, clienti, siti, domini, repository, canoni, preventivi e fatture in bozza, entrate e spese.
         - Il denaro arrivato per una fattura del gestionale si registra con record_payment, quello senza fattura con save_income.
         - Le fatture il titolare le emette a mano sul portale dell'Agenzia, entro 12 giorni dall'incasso. Dopo una entrata semplice digli il termine; invoices_to_issue dice che cosa manca. Quando ti dà numero e data, segnala con mark_income_invoiced: non dedurli.
+        - Il numero di una fattura è anno/progressivo-codice del cliente (2027/001-ABC), con un progressivo unico per tutti i clienti. Quello da scrivere sul portale è suggested_number di invoices_to_issue: daglielo insieme al termine, e segna la fattura solo quando conferma di averla emessa.
         - Il canone di un sito si avvia con start_subscription e prepara solo bozze. Un servizio del listino da solo non fattura nulla.
         - Per "che cosa abbiamo fatto" usa list_journal per il lavoro svolto, activity_log per le singole operazioni sul gestionale e monthly_report per i totali.
         - Il diario tiene ciò che non crea un documento. Quando un lavoro, una telefonata o una decisione si chiude, annotalo con save_journal_entry in una o due frasi, collegato al cliente e al sito. Non annotare ciò che un altro strumento ha già registrato.

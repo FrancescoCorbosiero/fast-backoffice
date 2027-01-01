@@ -79,6 +79,7 @@ final readonly class Present
         return [
             'id' => $contact->id,
             'name' => $contact->displayName,
+            'code' => $contact->code,
             'kind' => $contact->kind->value,
             'email' => $contact->email,
             'phone' => $contact->phone,

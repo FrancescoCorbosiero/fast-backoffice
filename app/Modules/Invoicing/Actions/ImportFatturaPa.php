@@ -216,10 +216,13 @@ final readonly class ImportFatturaPa
     }
 
     /**
-     * The number inside a Numero string: "7/2026", "2026/7", "FT-0007" → 7.
+     * The number inside a Numero string: "7/2026", "2026/7", "FT-0007",
+     * "2026/007-ABC" → 7. Letters at either end are a series or a customer's code.
      */
     public static function numberFrom(string $numero): int
     {
+        $numero = (string) preg_replace('#^[a-z]+[\s/-]+|[\s/-]+[a-z]+$#i', '', trim($numero));
+
         if (preg_match('#^(\d{4})[/-](\d+)$#', trim($numero), $parts) === 1) {
             return (int) $parts[2];
         }

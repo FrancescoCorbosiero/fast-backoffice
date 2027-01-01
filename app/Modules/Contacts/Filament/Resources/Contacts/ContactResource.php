@@ -67,7 +67,7 @@ class ContactResource extends Resource
      */
     public static function getGloballySearchableAttributes(): array
     {
-        return ['display_name', 'email', 'vat_number', 'tax_code', 'city'];
+        return ['display_name', 'code', 'email', 'vat_number', 'tax_code', 'city'];
     }
 
     /**

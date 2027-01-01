@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Contacts\Actions;
 
 use App\Modules\Audit\Actions\RecordAuditEntry;
+use App\Modules\Contacts\ClientCodes;
 use App\Modules\Contacts\ContactValidator;
 use App\Modules\Contacts\ContactWriter;
 use App\Modules\Contacts\Data\ContactData;
@@ -19,6 +20,7 @@ final readonly class UpdateContact
     public function __construct(
         private ConnectionInterface $db,
         private ContactValidator $validator,
+        private ClientCodes $codes,
         private RecordAuditEntry $audit,
         private Dispatcher $events,
     ) {}
@@ -32,7 +34,7 @@ final readonly class UpdateContact
 
         return $this->db->transaction(function () use ($contactId, $input): ContactData {
             $contact = ContactWriter::liveOrFail($contactId);
-            $contact->fill(ContactWriter::attributes($input));
+            $contact->fill([...ContactWriter::attributes($input), 'code' => $this->codes->for($input, $contact->code)]);
             $changed = array_keys($contact->getDirty());
             $contact->save();
             $data = $contact->toData();

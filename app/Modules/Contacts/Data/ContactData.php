@@ -37,6 +37,7 @@ final readonly class ContactData
         public ?CarbonImmutable $emailSuppressedAt,
         public ?string $emailSuppressionReason,
         public ?string $notes,
+        public ?string $code = null,
     ) {}
 
     public function reference(): Reference

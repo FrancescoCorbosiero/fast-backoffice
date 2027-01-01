@@ -38,6 +38,7 @@ final readonly class ContactInput
         public Address $address = new Address,
         public bool $emailConsent = false,
         public ?string $notes = null,
+        public ?string $code = null,
     ) {
         $unique = [];
         foreach ($roles as $role) {
@@ -60,6 +61,7 @@ final readonly class ContactInput
         $taxCode = Shape::nullableString($data, 'tax_code');
         $sdiCode = Shape::nullableString($data, 'sdi_code');
         $email = Shape::nullableString($data, 'email');
+        $code = Shape::nullableString($data, 'code');
         $pec = Shape::nullableString($data, 'pec');
 
         $roles = [];
@@ -86,6 +88,7 @@ final readonly class ContactInput
             address: Address::fromArray($data),
             emailConsent: Shape::bool($data, 'email_consent'),
             notes: Shape::nullableString($data, 'notes'),
+            code: $code === null ? null : strtoupper(trim($code)),
         );
     }
 

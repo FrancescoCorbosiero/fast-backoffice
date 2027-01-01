@@ -127,6 +127,7 @@ Photos (docs/pipeline.md §10): no image tool exists in the images (GD only, whi
 - [x] The journal (`Journal`, layer 3): work, calls, decisions, to-dos and private monologues, written and read from Claude, on the contact and website pages and in the month's report
 - [x] Income still to invoice, with the 12-day countdown: a section, reminders on the dashboard, the menu and the client's page, and two tools
 - [x] Before creating a record Claude offers the optional fields and links in one message; repositories linked, corrected and read from Claude
+- [x] The client's code in the invoice number from 2027 (`2027/001-ABC`, design.md §5.2): a code on every client, one counter a year that also follows the numbers used on the portal, and the next number suggested by `invoices_to_issue`
 - [x] Connect it from Claude on the production server
 - [ ] Walk the five requests there with real data
 - [ ] Confirm issuing, sending and deleting without opening the panel

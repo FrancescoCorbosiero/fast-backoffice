@@ -22,7 +22,7 @@ use InvalidArgumentException;
 final readonly class MergeContacts
 {
     private const array FILLABLE_BLANKS = [
-        'first_name', 'last_name', 'business_name', 'email', 'phone', 'tax_code', 'sdi_code', 'pec',
+        'first_name', 'last_name', 'business_name', 'email', 'phone', 'tax_code', 'sdi_code', 'pec', 'code',
         'street', 'street_number', 'postcode', 'city', 'province',
     ];
 
