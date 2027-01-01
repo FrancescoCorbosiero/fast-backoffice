@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Cash\Actions;
 
+use App\Kernel\Money\Money;
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Cash\Data\MovementData;
 use App\Modules\Cash\Data\MovementInput;
 use App\Modules\Cash\Enums\Direction;
@@ -24,17 +26,19 @@ final readonly class LogRecurringExpense
     public function __construct(
         private ConnectionInterface $db,
         private RecordMovement $recordMovement,
+        private RecordAuditEntry $audit,
     ) {}
 
     /**
      * @param  ?CarbonImmutable  $paidOn  when the money left; the due date by default
      * @param  ?int  $accountId  the account it left from; the expense's own by default
+     * @param  ?Money  $amount  what was really paid, for this occurrence only; the expense's amount by default
      *
      * @throws ValidationException
      */
-    public function log(int $expenseId, ?CarbonImmutable $paidOn = null, ?int $accountId = null): MovementData
+    public function log(int $expenseId, ?CarbonImmutable $paidOn = null, ?int $accountId = null, ?Money $amount = null): MovementData
     {
-        return $this->db->transaction(function () use ($expenseId, $paidOn, $accountId): MovementData {
+        return $this->db->transaction(function () use ($expenseId, $paidOn, $accountId, $amount): MovementData {
             $expense = RecurringExpense::query()->lockForUpdate()->findOrFail($expenseId);
             $dueOn = $expense->next_due_on;
             $allocation = $expense->allocationFor($dueOn);
@@ -54,7 +58,7 @@ final readonly class LogRecurringExpense
             $movement = $this->recordMovement->record(new MovementInput(
                 accountId: $accountId,
                 direction: Direction::Out,
-                amount: $expense->amount(),
+                amount: $amount ?? $expense->amount(),
                 occurredOn: $paidOn ?? $dueOn,
                 description: $expense->name.' ('.$dueOn->isoFormat('MMM YYYY').')',
                 categoryId: $expense->category_id,
@@ -63,6 +67,12 @@ final readonly class LogRecurringExpense
             ));
 
             $expense->forceFill(['next_due_on' => $expense->dueDateAfter($dueOn)->toDateString()])->save();
+            $this->audit->record('cash.recurring_expense.paid', $expense->reference(), [
+                'name' => $expense->name,
+                'due_on' => $dueOn->toDateString(),
+                'paid_on' => $movement->occurredOn->toDateString(),
+                'amount' => $movement->amount->toDecimalString(),
+            ]);
 
             return $movement;
         });

@@ -6,6 +6,7 @@ namespace App\Modules\Cash\Data;
 
 use App\Kernel\Dates\Frequency;
 use App\Kernel\Money\Money;
+use App\Kernel\Reference;
 use Carbon\CarbonImmutable;
 
 final readonly class RecurringExpenseData
@@ -21,7 +22,13 @@ final readonly class RecurringExpenseData
         public ?int $categoryId,
         public ?int $contactId,
         public bool $isActive,
+        public ?string $notes = null,
     ) {}
+
+    public function reference(): Reference
+    {
+        return Reference::to('recurring_expense', $this->id);
+    }
 
     public function isOverdue(CarbonImmutable $today): bool
     {

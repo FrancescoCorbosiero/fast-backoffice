@@ -97,6 +97,25 @@ class RecurringExpense extends Model
         return $this->recurrence()->nextAfter($date);
     }
 
+    public function reference(): Reference
+    {
+        return Reference::to('recurring_expense', $this->id);
+    }
+
+    /**
+     * The movement of the latest occurrence logged. By due date, not by
+     * payment date: an occurrence can be paid late, after the next one.
+     */
+    public function lastPayment(): ?Movement
+    {
+        return Movement::query()->where('allocation', 'like', 'recurring\\_expense:'.$this->id.':%')->orderByDesc('allocation')->first();
+    }
+
+    public function hasPayments(): bool
+    {
+        return $this->lastPayment() !== null;
+    }
+
     /**
      * The allocation of the movement logging one occurrence, so each period
      * is logged once.
@@ -119,6 +138,7 @@ class RecurringExpense extends Model
             categoryId: $this->category_id,
             contactId: $this->contact_id,
             isActive: $this->is_active,
+            notes: $this->notes,
         );
     }
 }
