@@ -6,12 +6,12 @@ namespace App\Modules\Assistant\Actions;
 
 use App\Modules\Assistant\Data\ClientRegistration;
 use App\Modules\Assistant\Data\RegisteredClient;
+use App\Modules\Assistant\Queries\Homonyms;
 use App\Modules\Contacts\Actions\CreateContact;
 use App\Modules\Contacts\Data\ContactData;
 use App\Modules\Contacts\Data\ContactInput;
 use App\Modules\Contacts\Enums\ContactRole;
 use App\Modules\Contacts\Queries\FindContact;
-use App\Modules\Contacts\Queries\SearchContacts;
 use App\Modules\Domains\Actions\CreateDomain;
 use App\Modules\Domains\Data\DomainData;
 use App\Modules\Domains\Data\DomainInput;
@@ -35,7 +35,7 @@ final readonly class RegisterClient
     public function __construct(
         private ConnectionInterface $db,
         private FindContact $contacts,
-        private SearchContacts $search,
+        private Homonyms $homonyms,
         private Websites $websites,
         private CreateContact $createContact,
         private CreateWebsite $createWebsite,
@@ -91,15 +91,7 @@ final readonly class RegisterClient
 
     private function refuseHomonym(ContactInput $input): void
     {
-        $same = $input->email === null ? null : $this->contacts->byEmail($input->email);
-        $name = mb_strtolower($input->displayName());
-
-        foreach ($name === '' || $same !== null ? [] : $this->search->search($input->displayName()) as $candidate) {
-            if (mb_strtolower($candidate->displayName) === $name) {
-                $same = $candidate;
-                break;
-            }
-        }
+        $same = $this->homonyms->find($input->displayName(), $input->email);
 
         if ($same !== null) {
             throw ValidationException::withMessages(['contact' => "Esiste già {$same->displayName} (id {$same->id}) con lo stesso nome o la stessa email. Usa quel cliente, oppure conferma che è un'altra persona."]);
