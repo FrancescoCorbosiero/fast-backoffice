@@ -9,6 +9,7 @@ A Claude session may call any tool of a connector without asking the owner first
 | Claude does it | Only the panel does it |
 |---|---|
 | Register and correct a client, website, domain, repository | Merge or delete them; suspend or close a website; change email consent |
+| Write and correct a lead, lose it and reopen it; turn it into a client, on the owner's word | Nothing deletes a lead: a lost one stays, and a won one stays won |
 | Open and correct accounts, services of the listino, income and expenses that belong to no document | Delete one; correct one that belongs to a renewal, an invoice or a transfer |
 | Write and correct a draft quote | Send, accept or delete it; rework one already sent |
 | Write and correct a draft invoice | Delete it, issue it, void or credit an invoice; send it to SdI; mark it as sent |
@@ -28,6 +29,8 @@ Adding a tool means adding it to the list in `tests/Feature/Assistant/Connection
 | Tool | Does |
 |---|---|
 | `search_contacts`, `contact_overview` | Finds a contact; one client with websites, domains, repositories, latest quotes and invoices |
+| `list_leads`, `save_lead` | The possible clients, who to call back first, by status, source, day or word; writes one or corrects it. What was said in a call is a dated line added to its notes (`add_note`), not a journal entry |
+| `convert_lead` | A lead becomes a client, new or already there (Leads' `ConvertLead`), and is won for good. Website, domain and quote come after, with their own tools |
 | `register_client` | Client, website with its hosting, domain and repository, linked, in one transaction (`Actions\RegisterClient`) |
 | `update_client`, `update_website`, `update_domain` | Change the fields that are passed and no other; an empty string clears one |
 | `save_repository` | Links a code repository to a website or a client, or corrects it. Only the record in Repositories: it neither needs nor starts the pipeline |
@@ -53,7 +56,7 @@ They call the same use cases as the panel, so every rule holds here too. On top 
 
 - **The optional is offered, once.** Before creating a record Claude says in one message what it will write, asks for what's missing and offers the useful optional fields and links; the owner skips what they like. The rule is in the server's instructions, so it holds in every connected chat; which fields, in the description of each tool that creates ("Prima di creare proponi anche: …"). A new tool that creates adds its own line. The journal is the exception: Claude writes it by itself.
 - **Nothing is guessed.** An amount like `1.500` is refused (it could be 1,5 or 1500), and so is a VAT number that can't be read, which the panel's form would report on the field.
-- **Doubles are stopped.** A client with the same name or email, and a second payment or expense with the same amount and day, need an explicit confirmation. Two accounts or two services can't share a name, nor two drafts of a client the same lines, nor two repositories the same address (https and SSH are one), nor two journal entries of a day the same text: only the panel could delete the extra one.
+- **Doubles are stopped.** A client with the same name or email, and a second payment or expense with the same amount and day, need an explicit confirmation; so does a lead with the name, email or phone of another. Two accounts or two services can't share a name, nor two drafts of a client the same lines, nor two repositories the same address (https and SSH are one), nor two journal entries of a day the same text: only the panel could delete the extra one.
 - **An invoice number is never deduced.** `invoices_to_issue` suggests the next one (Invoicing's `SuggestedNumbers`), to type on the portal; what gets recorded is the number and the date the owner says. The same number for a second income needs an explicit confirmation, because a mistake there would hide income without an invoice.
 - **"Late" is never stored.** It follows from due dates and payments, less the credit notes issued. An invoice that was never issued here can't be late.
 - **The report sees the back office only**: not hours, nor work that nobody noted in the journal.

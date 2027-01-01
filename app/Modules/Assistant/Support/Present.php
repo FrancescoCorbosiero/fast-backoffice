@@ -23,6 +23,7 @@ use App\Modules\Invoicing\Enums\IncomeOutcome;
 use App\Modules\Invoicing\Enums\InvoiceStatus;
 use App\Modules\Invoicing\Queries\PendingInvoices;
 use App\Modules\Journal\Data\EntryData;
+use App\Modules\Leads\Data\LeadData;
 use App\Modules\Quotes\Data\QuoteData;
 use App\Modules\Quotes\Enums\QuoteStatus;
 use App\Modules\Repositories\Data\RepositoryData;
@@ -260,6 +261,34 @@ final readonly class Present
             'contact_id' => $entry->contactId,
             'website_id' => $entry->websiteId,
             'url' => self::link($entry->reference()),
+        ];
+    }
+
+    /**
+     * @param  bool  $whole  the notes in full, as for a journal entry
+     * @return array<string, mixed>
+     */
+    public static function lead(LeadData $lead, CarbonImmutable $today, bool $whole = false): array
+    {
+        $isCut = ! $whole && mb_strlen((string) $lead->notes) > 300;
+
+        return [
+            'id' => $lead->id,
+            'name' => $lead->name,
+            'company' => $lead->company,
+            'email' => $lead->email,
+            'phone' => $lead->phone,
+            'source' => $lead->source,
+            'status' => $lead->status->value,
+            'estimated_value' => $lead->estimatedValue === null ? null : self::money($lead->estimatedValue),
+            'next_follow_up_on' => $lead->nextFollowUpOn?->toDateString(),
+            'follow_up_is_due' => $lead->isFollowUpDue($today),
+            // The latest is at the end: that is what a cut list keeps.
+            'notes' => $isCut ? '…'.mb_substr((string) $lead->notes, -300) : $lead->notes,
+            'notes_are_cut' => $isCut,
+            'lost_reason' => $lead->lostReason,
+            'contact_id' => $lead->contactId,
+            'url' => self::link($lead->reference()),
         ];
     }
 

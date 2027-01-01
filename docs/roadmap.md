@@ -129,6 +129,7 @@ Photos (docs/pipeline.md §10): no image tool exists in the images (GD only, whi
 - [x] Before creating a record Claude offers the optional fields and links in one message; repositories linked, corrected and read from Claude
 - [x] The client's code in the invoice number from 2027 (`2027/001-ABC`, design.md §5.2): a code on every client, one counter a year that also follows the numbers used on the portal, and the next number suggested by `invoices_to_issue`
 - [x] Recurring expenses, the cash-flow projection and which websites are down, from Claude; an occurrence logged by mistake can be taken back
+- [x] Leads from Claude: who to call back, writing and following one, turning it into a client; creating and correcting a lead is now in the audit trail, from the panel too
 - [x] Connect it from Claude on the production server
 - [ ] Walk the five requests there with real data
 - [ ] Confirm issuing, sending and deleting without opening the panel

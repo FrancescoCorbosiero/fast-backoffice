@@ -23,8 +23,8 @@
     <h1>Collegare {{ $client->name }} al gestionale?</h1>
     <p>Potrà:</p>
     <ul>
-        <li>leggere clienti, siti, fatture, preventivi, cassa e diario, monologhi compresi;</li>
-        <li>registrare e correggere clienti, siti, domini, canoni, conti, listino, entrate, spese e bozze di preventivi e fatture;</li>
+        <li>leggere clienti, possibili clienti (lead), siti, fatture, preventivi, cassa e diario, monologhi compresi;</li>
+        <li>registrare e correggere clienti, lead, siti, domini, canoni, conti, listino, entrate, spese e bozze di preventivi e fatture;</li>
         <li>registrare incassi e scrivere nel diario.</li>
     </ul>
     <p>Non potrà emettere fatture né inviarle a SdI, inviare email ai clienti o eliminare dati.</p>
