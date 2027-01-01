@@ -20,6 +20,15 @@ final readonly class RecurringExpenses
     }
 
     /**
+     * @return list<RecurringExpenseData> the ones switched off too, by due date
+     */
+    public function all(): array
+    {
+        return array_values(RecurringExpense::query()->orderBy('next_due_on')->orderBy('name')->get()
+            ->map(fn (RecurringExpense $expense): RecurringExpenseData => $expense->toData())->all());
+    }
+
+    /**
      * Active expenses due on or before $date: what's waiting to be logged.
      *
      * @return list<RecurringExpenseData>

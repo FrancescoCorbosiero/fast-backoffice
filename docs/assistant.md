@@ -13,6 +13,7 @@ A Claude session may call any tool of a connector without asking the owner first
 | Write and correct a draft quote | Send, accept or delete it; rework one already sent |
 | Write and correct a draft invoice | Delete it, issue it, void or credit an invoice; send it to SdI; mark it as sent |
 | Start, correct and stop a website's subscription, which makes drafts | Let a subscription issue by itself; correct one that does |
+| Put a recurring expense on a schedule, correct it, switch it off; log an occurrence as paid and take the latest one back | Delete one |
 | Record a payment on an issued invoice | Remove a payment |
 | Write and correct a journal entry | Delete one; change the words of a monologue |
 | Read invoices, late payments, income and expenses, the month, the audit trail, the journal | Approve a change request, start a campaign, run a scheduled job, change settings |
@@ -38,6 +39,10 @@ Adding a tool means adding it to the list in `tests/Feature/Assistant/Connection
 | `record_payment` | A payment through Invoicing's `RecordPayment` |
 | `list_income`, `save_income` | The money that came in over a period; records income that has no invoice here, or corrects it. An open invoice of the same contact for the same amount sends Claude to `record_payment` |
 | `list_expenses`, `save_expense` | The expenses of a period; records one (with a new category if needed) or corrects it |
+| `list_recurring_expenses`, `save_recurring_expense` | The standing costs with their next due date and what they come to in a year; puts one on a schedule or corrects it. The frequency and the first date are fixed once a payment is logged |
+| `log_recurring_expense` | One occurrence paid: the expense in cash and the next due date. The caller names the occurrence (`due_on`), so a repeated call can't pay the next one. `undo` takes the latest back |
+| `cash_flow_projection` | The money expected in and out over the next months, from Cash's `CashFlowProjection` |
+| `websites_status` | Which monitored sites answer, which are down and since when, which aren't checked |
 | `invoices_to_issue`, `mark_income_invoiced` | The income with no invoice and the invoices not sent, with the days left (Invoicing's `PendingInvoices`); notes the number issued on the portal, or why none is due. `save_income` and `list_income` say it for each income |
 | `late_payments` | Who owes past the due date (`Queries\LateCustomers`) |
 | `monthly_report` | The month (`Queries\BuildPeriodReport`) |

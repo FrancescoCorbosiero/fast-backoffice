@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Assistant\Mcp;
 
 use App\Modules\Assistant\Mcp\Tools\ActivityLogTool;
+use App\Modules\Assistant\Mcp\Tools\CashFlowProjectionTool;
 use App\Modules\Assistant\Mcp\Tools\ContactOverviewTool;
 use App\Modules\Assistant\Mcp\Tools\CreateQuoteTool;
 use App\Modules\Assistant\Mcp\Tools\FindInvoicesTool;
@@ -14,7 +15,9 @@ use App\Modules\Assistant\Mcp\Tools\ListAccountsTool;
 use App\Modules\Assistant\Mcp\Tools\ListExpensesTool;
 use App\Modules\Assistant\Mcp\Tools\ListIncomeTool;
 use App\Modules\Assistant\Mcp\Tools\ListJournalTool;
+use App\Modules\Assistant\Mcp\Tools\ListRecurringExpensesTool;
 use App\Modules\Assistant\Mcp\Tools\ListServicesTool;
+use App\Modules\Assistant\Mcp\Tools\LogRecurringExpenseTool;
 use App\Modules\Assistant\Mcp\Tools\MarkIncomeInvoicedTool;
 use App\Modules\Assistant\Mcp\Tools\MonthlyReportTool;
 use App\Modules\Assistant\Mcp\Tools\RecordPaymentTool;
@@ -24,6 +27,7 @@ use App\Modules\Assistant\Mcp\Tools\SaveExpenseTool;
 use App\Modules\Assistant\Mcp\Tools\SaveIncomeTool;
 use App\Modules\Assistant\Mcp\Tools\SaveInvoiceDraftTool;
 use App\Modules\Assistant\Mcp\Tools\SaveJournalEntryTool;
+use App\Modules\Assistant\Mcp\Tools\SaveRecurringExpenseTool;
 use App\Modules\Assistant\Mcp\Tools\SaveRepositoryTool;
 use App\Modules\Assistant\Mcp\Tools\SaveServiceTool;
 use App\Modules\Assistant\Mcp\Tools\SearchContactsTool;
@@ -34,6 +38,7 @@ use App\Modules\Assistant\Mcp\Tools\UpdateDomainTool;
 use App\Modules\Assistant\Mcp\Tools\UpdateQuoteTool;
 use App\Modules\Assistant\Mcp\Tools\UpdateSubscriptionTool;
 use App\Modules\Assistant\Mcp\Tools\UpdateWebsiteTool;
+use App\Modules\Assistant\Mcp\Tools\WebsitesStatusTool;
 use Laravel\Mcp\Server;
 
 /**
@@ -45,7 +50,7 @@ class BackofficeServer extends Server
 {
     protected string $name = 'Fast Backoffice';
 
-    protected string $version = '1.6.0';
+    protected string $version = '1.7.0';
 
     protected string $instructions = <<<'MARKDOWN'
         Il gestionale dello studio: clienti, siti, domini, repository, preventivi, fatture, cassa e diario. Rispondi in italiano.
@@ -56,10 +61,12 @@ class BackofficeServer extends Server
         - Non inventare prezzi, date, partite IVA o scadenze: se manca un dato necessario, chiedilo. I prezzi li decide il titolare; list_services dà quelli del listino.
         - Un cliente non si segna "in ritardo": il ritardo risulta da scadenze e incassi. late_payments dice chi lo è oggi. Se il titolare segnala un ritardo che lì non compare, spiega perché (fattura non emessa, non ancora scaduta o già incassata).
         - "Segna la fattura come saldata" si fa con record_payment: servono la data e il conto su cui è arrivato il denaro.
-        - Lavora da qui e non mandare il titolare nel pannello per ciò che uno strumento sa fare: conti, listino, clienti, siti, domini, repository, canoni, preventivi e fatture in bozza, entrate e spese.
+        - Lavora da qui e non mandare il titolare nel pannello per ciò che uno strumento sa fare: conti, listino, clienti, siti, domini, repository, canoni, preventivi e fatture in bozza, entrate e spese, anche ricorrenti.
         - Il denaro arrivato per una fattura del gestionale si registra con record_payment, quello senza fattura con save_income.
         - Le fatture il titolare le emette a mano sul portale dell'Agenzia, entro 12 giorni dall'incasso. Dopo una entrata semplice digli il termine; invoices_to_issue dice che cosa manca. Quando ti dà numero e data, segnala con mark_income_invoiced: non dedurli.
         - Il numero di una fattura è anno/progressivo-codice del cliente (2027/001-ABC), con un progressivo unico per tutti i clienti. Quello da scrivere sul portale è suggested_number di invoices_to_issue: daglielo insieme al termine, e segna la fattura solo quando conferma di averla emessa.
+        - Una spesa che torna uguale (server, software, contributi) si registra una volta sola con save_recurring_expense. Da sola non muove denaro: quando è pagata usa log_recurring_expense, non save_expense.
+        - Per "come andranno i prossimi mesi" usa cash_flow_projection, e di' che conta solo ciò che è registrato. Per "i siti funzionano?" usa websites_status.
         - Il canone di un sito si avvia con start_subscription e prepara solo bozze. Un servizio del listino da solo non fattura nulla.
         - Per "che cosa abbiamo fatto" usa list_journal per il lavoro svolto, activity_log per le singole operazioni sul gestionale e monthly_report per i totali.
         - Il diario tiene ciò che non crea un documento. Quando un lavoro, una telefonata o una decisione si chiude, annotalo con save_journal_entry in una o due frasi, collegato al cliente e al sito. Non annotare ciò che un altro strumento ha già registrato.
@@ -99,8 +106,13 @@ class BackofficeServer extends Server
         SaveAccountTool::class,
         ListExpensesTool::class,
         SaveExpenseTool::class,
+        ListRecurringExpensesTool::class,
+        SaveRecurringExpenseTool::class,
+        LogRecurringExpenseTool::class,
         ListIncomeTool::class,
         SaveIncomeTool::class,
+        CashFlowProjectionTool::class,
+        WebsitesStatusTool::class,
         MonthlyReportTool::class,
         ActivityLogTool::class,
         ListJournalTool::class,

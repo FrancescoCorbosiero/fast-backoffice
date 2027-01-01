@@ -10,6 +10,7 @@ use App\Modules\Audit\Data\AuditEntryData;
 use App\Modules\Cash\Data\AccountData;
 use App\Modules\Cash\Data\CategoryTotal;
 use App\Modules\Cash\Data\MovementData;
+use App\Modules\Cash\Data\RecurringExpenseData;
 use App\Modules\Catalog\Data\ServiceData;
 use App\Modules\Contacts\Data\ContactData;
 use App\Modules\Domains\Data\DomainData;
@@ -48,6 +49,7 @@ final readonly class Present
         'change_request' => 'change-requests/{id}',
         'cash_account' => 'cash/accounts/{id}/edit',
         'cash_movement' => 'cash/movements/{id}/edit',
+        'recurring_expense' => 'cash/recurring-expenses/{id}/edit',
         'service' => 'catalog', // the services share one page
         'journal_entry' => 'journal', // one page too
         'lead' => 'leads/{id}',
@@ -152,6 +154,28 @@ final readonly class Present
             'counts_as_revenue' => $movement->isTaxable,
             'can_be_corrected_here' => ! $movement->isAllocated(),
             'url' => self::link($movement->reference()),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function recurringExpense(RecurringExpenseData $expense, ?string $account, ?string $category, CarbonImmutable $today): array
+    {
+        return [
+            'id' => $expense->id,
+            'name' => $expense->name,
+            'amount' => self::money($expense->amount),
+            'frequency' => $expense->frequency->value,
+            'next_due_on' => $expense->isActive ? $expense->nextDueOn->toDateString() : null,
+            'is_overdue' => $expense->isOverdue($today),
+            'account_id' => $expense->accountId,
+            'account' => $account,
+            'category' => $category,
+            'contact_id' => $expense->contactId,
+            'is_active' => $expense->isActive,
+            'notes' => $expense->notes,
+            'url' => self::link($expense->reference()),
         ];
     }
 
