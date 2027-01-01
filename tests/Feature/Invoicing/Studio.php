@@ -13,8 +13,11 @@ use App\Modules\Invoicing\Data\DraftInput;
 use App\Modules\Invoicing\Data\InvoiceData;
 use App\Modules\Settings\Actions\SaveBusinessProfile;
 use App\Modules\Settings\Actions\SaveInvoiceDefaults;
+use App\Modules\Settings\Actions\SaveNumberingSeries;
 use App\Modules\Settings\Data\BusinessProfile;
 use App\Modules\Settings\Data\InvoiceDefaults;
+use App\Modules\Settings\Data\NumberingSeries;
+use App\Modules\Settings\Data\Series;
 use App\Modules\Settings\Enums\ProfileType;
 use App\Modules\Settings\Enums\RegimeFiscale;
 use Carbon\CarbonImmutable;
@@ -47,6 +50,9 @@ final class Studio
             phone: '+39 02 1234567',
             iban: 'IT60X0542811101000000123456',
         ));
+
+        // The plain format: NumbersWithClientCodeTest covers the default one.
+        app(SaveNumberingSeries::class)->save(new NumberingSeries([new Series(NumberingSeries::DEFAULT_SERIES, 'Fatture e note di credito')]));
 
         app(SaveInvoiceDefaults::class)->save($defaults ?? new InvoiceDefaults(
             inpsContributionEnabled: false,

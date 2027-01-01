@@ -30,7 +30,7 @@ it('starts from sensible defaults for a flat-rate freelancer', function (): void
         ->and($defaults->defaultNatura)->toBe(Natura::N2_2)
         ->and($defaults->legalWording)->toContain('190/2014')
         ->and($defaults->invoiceSeries)->toBe('invoices')
-        ->and($series->get('invoices')->render(3, 2026))->toBe('3/2026')
+        ->and($series->get('invoices')->render(3, 2027, 'ABC'))->toBe('2027/003-ABC')
         ->and($series->get('invoices')->openingNumberFor(2026))->toBe(1);
 });
 

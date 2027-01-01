@@ -30,7 +30,7 @@ class UpdateClientTool extends Tool
 
     protected string $description = 'Cambia i dati di un cliente già presente: solo i campi indicati, una stringa vuota ne svuota uno. Per aggiungergli un sito o un dominio usa register_client, per un repository save_repository.';
 
-    private const array TEXTS = ['business_name', 'first_name', 'last_name', 'email', 'phone', 'vat_number', 'tax_code', 'sdi_code', 'pec', 'street', 'street_number', 'postcode', 'city', 'province', 'country', 'notes'];
+    private const array TEXTS = ['code', 'business_name', 'first_name', 'last_name', 'email', 'phone', 'vat_number', 'tax_code', 'sdi_code', 'pec', 'street', 'street_number', 'postcode', 'city', 'province', 'country', 'notes'];
 
     public function __construct(
         private readonly UpdateContact $update,
@@ -45,6 +45,7 @@ class UpdateClientTool extends Tool
         return [
             'contact_id' => $schema->integer()->description('Id del cliente, da search_contacts.')->required(),
             'kind' => $schema->string()->enum(['company', 'individual'])->description('company: azienda, con business_name. individual: persona, con first_name e last_name.'),
+            'code' => $schema->string()->description('Codice cliente nel numero delle fatture (2027/001-ABC), da 2 a 5 lettere. Vale per le fatture future, non si può svuotare.'),
             'business_name' => $schema->string()->description('Ragione sociale.'),
             'first_name' => $schema->string(),
             'last_name' => $schema->string(),
@@ -76,7 +77,7 @@ class UpdateClientTool extends Tool
             ?? throw ValidationException::withMessages(['contact_id' => 'Questo cliente non esiste.']);
         $current = self::fields($contact);
         $new = ContactInput::fromArray([
-            ...Changes::merge($current, Rules::withoutBlank($input, ['kind', 'country'])),
+            ...Changes::merge($current, Rules::withoutBlank($input, ['kind', 'country', 'code'])),
             'roles' => array_map(fn (ContactRole $role): string => $role->value, $contact->roles),
             'vat_country' => $contact->vatNumber->country ?? 'IT',
             'email_consent' => $contact->emailConsent,
@@ -103,6 +104,7 @@ class UpdateClientTool extends Tool
     {
         return [
             'kind' => $contact->kind->value,
+            'code' => $contact->code,
             'business_name' => $contact->businessName,
             'first_name' => $contact->firstName,
             'last_name' => $contact->lastName,

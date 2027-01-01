@@ -39,6 +39,7 @@ class ContactInfolist
                 TextEntry::make('pec')->label('PEC')->placeholder('—')
                     ->icon(Heroicon::OutlinedEnvelope)
                     ->url(fn (Contact $record): ?string => $record->pec !== null ? 'mailto:'.$record->pec : null),
+                TextEntry::make('code')->label('Codice cliente')->placeholder('—'),
                 TextEntry::make('email_state')->label('Stato email')->badge()
                     ->state(fn (Contact $record): string => match (true) {
                         $record->email_suppressed_at !== null => 'bloccata: '.$record->email_suppression_reason,

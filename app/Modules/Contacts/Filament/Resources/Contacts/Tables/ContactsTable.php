@@ -23,6 +23,7 @@ class ContactsTable
             ->defaultSort('display_name')
             ->columns([
                 TextColumn::make('display_name')->label('Nome')->searchable()->sortable()->weight('bold'),
+                TextColumn::make('code')->label('Codice')->searchable()->sortable()->placeholder('—'),
                 TextColumn::make('roles')->label('Ruoli')->badge()
                     ->state(fn (Contact $record): array => $record->roleEnums())
                     ->formatStateUsing(fn (ContactRole $state): string => $state->label())

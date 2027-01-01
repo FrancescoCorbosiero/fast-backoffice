@@ -12,6 +12,7 @@ use App\Modules\Invoicing\Enums\IncomeOutcome;
 use App\Modules\Invoicing\Filament\Resources\Invoices\InvoiceResource;
 use App\Modules\Invoicing\Filament\Resources\PaymentRequests\PaymentRequestResource;
 use App\Modules\Invoicing\Queries\PendingInvoices;
+use App\Modules\Invoicing\Queries\SuggestedNumbers;
 use App\Support\Filament\FormErrors;
 use App\Support\Shape;
 use BackedEnum;
@@ -110,6 +111,7 @@ class InvoicesToIssuePage extends Page implements HasTable
                 TextColumn::make('customer')->label('Cliente')->placeholder('senza cliente'),
                 TextColumn::make('description')->label('Descrizione')->wrap(),
                 TextColumn::make('amount')->label('Importo')->alignEnd(),
+                TextColumn::make('suggested_number')->label('Numero proposto')->placeholder('—')->copyable()->visible(! $this->settled),
                 TextColumn::make('state')->label($this->settled ? 'Fattura' : 'Entro il')->badge()
                     ->color(fn (array $record): string => Shape::string($record, 'color'))
                     ->description(fn (array $record): ?string => Shape::nullableString($record, 'detail')),
@@ -120,9 +122,9 @@ class InvoicesToIssuePage extends Page implements HasTable
                     ->icon(Heroicon::OutlinedDocumentCheck)
                     ->visible(fn (array $record): bool => isset($record['movement_id']) && ! $this->settled)
                     ->modalDescription('Segna la fattura che hai già emesso sul portale dell\'Agenzia. Da qui non parte nulla.')
-                    ->fillForm(fn (array $record): array => ['issued_on' => Shape::string($record, 'operation_on')])
+                    ->fillForm(fn (array $record): array => ['number' => Shape::nullableString($record, 'suggested_number'), 'issued_on' => Shape::string($record, 'operation_on')])
                     ->schema([
-                        TextInput::make('number')->label('Numero')->required()->maxLength(20),
+                        TextInput::make('number')->label('Numero')->helperText('Proposto dall\'ultimo numero registrato qui: correggilo se sul portale è diverso.')->required()->maxLength(20),
                         DatePicker::make('issued_on')->label('Data della fattura')->required()->maxDate(today()),
                         Toggle::make('shares_number')->label('La stessa fattura copre anche un\'altra entrata già segnata'),
                     ])
@@ -186,8 +188,10 @@ class InvoicesToIssuePage extends Page implements HasTable
     {
         $today = CarbonImmutable::today();
         $rows = [];
+        $all = app(PendingInvoices::class)->all();
+        $numbers = app(SuggestedNumbers::class)->for($all, $today);
 
-        foreach (app(PendingInvoices::class)->all() as $pending) {
+        foreach ($all as $pending) {
             $rows[$pending->reference->type.'-'.$pending->reference->key] = [
                 'movement_id' => $pending->isIssued() ? null : (int) $pending->reference->key,
                 'operation_on' => $pending->operationOn->toDateString(),
@@ -195,6 +199,7 @@ class InvoicesToIssuePage extends Page implements HasTable
                 'customer' => $pending->customerName,
                 'description' => $pending->isIssued() ? $pending->description.', emessa e da inviare a SdI' : $pending->description,
                 'amount' => $pending->amount->format(),
+                'suggested_number' => $numbers[$pending->reference->toString()] ?? null,
                 'state' => $pending->deadline()->isoFormat('D MMM YYYY'),
                 'detail' => $pending->countdown($today),
                 'color' => $pending->color($today),

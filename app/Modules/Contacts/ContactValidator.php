@@ -53,6 +53,10 @@ final class ContactValidator
             $errors['sdi_code'][] = 'Il codice destinatario è di 7 caratteri alfanumerici.';
         }
 
+        if ($input->code !== null && preg_match(ClientCodes::PATTERN, $input->code) !== 1) {
+            $errors['code'][] = 'Il codice cliente è di 2-5 lettere, senza numeri né accenti.';
+        }
+
         if (preg_match('/^[A-Z]{2}$/', $input->address->country) !== 1) {
             $errors['country'][] = 'La nazione è un codice di due lettere.';
         }
@@ -63,6 +67,10 @@ final class ContactValidator
 
         if ($input->taxCode !== null && $this->taken($ignoreId, fn ($query) => $query->where('tax_code', $input->taxCode))) {
             $errors['tax_code'][] = 'Un altro contatto ha già questo codice fiscale.';
+        }
+
+        if ($input->code !== null && $this->taken($ignoreId, fn ($query) => $query->where('code', $input->code))) {
+            $errors['code'][] = 'Un altro contatto ha già questo codice.';
         }
 
         if ($errors !== []) {

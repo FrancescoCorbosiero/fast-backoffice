@@ -22,7 +22,7 @@ final readonly class SearchContacts
     }
 
     /**
-     * Name, email, VAT number or tax code containing the term, by name.
+     * Name, email, VAT number, tax code or client code containing the term, by name.
      *
      * @return list<ContactData>
      */
@@ -43,6 +43,7 @@ final readonly class SearchContacts
                     $query->whereRaw('lower(display_name) like ?', [$like])
                         ->orWhereRaw('lower(coalesce(email, \'\')) like ?', [$like])
                         ->orWhereRaw('lower(coalesce(vat_number, \'\')) like ?', [$like])
+                        ->orWhereRaw('lower(coalesce(code, \'\')) like ?', [$like])
                         ->orWhereRaw('lower(coalesce(tax_code, \'\')) like ?', [$like]);
                 });
             })

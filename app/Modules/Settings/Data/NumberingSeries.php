@@ -15,6 +15,9 @@ final readonly class NumberingSeries
 {
     public const string DEFAULT_SERIES = 'invoices';
 
+    /** One counter a year for every customer; the code only says whose it is. */
+    public const string DEFAULT_FORMAT = '{year}/{number:3}-{client}';
+
     /** @var list<Series> */
     public array $series;
 
@@ -40,7 +43,7 @@ final readonly class NumberingSeries
 
     public static function default(): self
     {
-        return new self([new Series(self::DEFAULT_SERIES, 'Fatture e note di credito')]);
+        return new self([new Series(self::DEFAULT_SERIES, 'Fatture e note di credito', self::DEFAULT_FORMAT)]);
     }
 
     /**

@@ -38,7 +38,7 @@ class NumberingSeriesPage extends SettingsPage
     {
         return parent::form($schema)->components([
             Section::make('Serie')
-                ->description('Il formato usa {number}, {number:4} (con zeri), {year} e {yy}: lo stesso numero appare nell\'XML, nel PDF e a schermo. Il numero di partenza serve quando la numerazione dell\'anno è iniziata con un altro strumento.')
+                ->description('Il formato usa {number}, {number:4} (con zeri), {year}, {yy} e {client} (il codice del cliente): lo stesso numero appare nell\'XML, nel PDF e a schermo. Il numero di partenza serve quando la numerazione dell\'anno è iniziata con un altro strumento.')
                 ->components([
                     Repeater::make('series')->hiddenLabel()->minItems(1)->reorderable(false)->columns(4)->schema([
                         TextInput::make('code')->label('Codice')->required()->regex('/^[a-z][a-z0-9_-]{0,49}$/')->distinct(),

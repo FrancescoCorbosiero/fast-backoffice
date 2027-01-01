@@ -48,6 +48,9 @@ class ContactForm
                 TextInput::make('last_name')->label('Cognome')->maxLength(60)->hidden($isCompany)->required(fn (Get $get): bool => ! $isCompany($get)),
                 self::emailField(),
                 TextInput::make('phone')->label('Telefono')->tel()->maxLength(30),
+                TextInput::make('code')->label('Codice cliente')->minLength(2)->maxLength(5)->regex('/^[A-Za-z]*$/')
+                    ->placeholder('assegnato da solo')
+                    ->helperText('Compare nel numero delle fatture, es. 2027/001-ABC. Da 2 a 5 lettere. Cambiarlo non tocca le fatture già emesse.'),
             ]),
             Section::make('Identità fiscale e SdI')->columns(2)->components(self::identityFields()),
             Section::make('Indirizzo')->columns(3)->components([

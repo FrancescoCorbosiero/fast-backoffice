@@ -68,8 +68,13 @@ final readonly class Series
         return $this->openingNumbers[$year] ?? 1;
     }
 
-    public function render(int $number, int $year): string
+    public function needsClient(): bool
     {
-        return (new NumberFormat($this->format))->render($number, $year);
+        return (new NumberFormat($this->format))->needsClient();
+    }
+
+    public function render(int $number, int $year, ?string $client = null): string
+    {
+        return (new NumberFormat($this->format))->render($number, $year, $client);
     }
 }

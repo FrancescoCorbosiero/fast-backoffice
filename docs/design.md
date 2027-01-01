@@ -178,6 +178,8 @@ The layer table lives in `config/modules.php`; `tests/Arch` reads it. A module's
 - A sequence per (series, year), stored in a table and incremented under a row lock inside the issuing transaction. A rollback releases the number, so there are no gaps. (Not a PostgreSQL `SEQUENCE`: those aren't transactional.)
 - Series are configurable — one shared series for invoices and credit notes by default; separate series are supported.
 - **Opening number**: the first number the app issues in a year can be set, so numbering started in another tool that year continues without a gap or a duplicate.
+- **The customer in the number**: from 2027 an invoice is `{year}/{number:3}-{client}`, e.g. `2027/012-ABC`. The counter is one for every customer, so the numbers stay consecutive and unique without the code, which only says whose invoice it is. The code is 2 to 5 letters on the contact, unique, assigned from the name to every client and editable; digits are left out so the progressive can always be read back. Changing it touches no issued document.
+- **Numbers used on the portal count**: an invoice the owner issued by hand and noted (`income_invoicings`) moves the counter too, so the app never issues, nor suggests, a number already taken.
 - **One format everywhere**: the same string in the XML `<Numero>`, the PDF, the screens and emails. (hive-crm printed `0001/2026` on PDFs and sent `2026/001` to SdI.)
 
 ### 5.3 Invoice lifecycle (Invoicing)

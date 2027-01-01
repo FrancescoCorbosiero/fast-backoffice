@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Contacts\Actions;
 
 use App\Modules\Audit\Actions\RecordAuditEntry;
+use App\Modules\Contacts\ClientCodes;
 use App\Modules\Contacts\ContactValidator;
 use App\Modules\Contacts\ContactWriter;
 use App\Modules\Contacts\Data\ContactData;
@@ -20,6 +21,7 @@ final readonly class CreateContact
     public function __construct(
         private ConnectionInterface $db,
         private ContactValidator $validator,
+        private ClientCodes $codes,
         private RecordAuditEntry $audit,
         private Dispatcher $events,
     ) {}
@@ -32,7 +34,7 @@ final readonly class CreateContact
         $this->validator->validate($input);
 
         return $this->db->transaction(function () use ($input): ContactData {
-            $contact = Contact::query()->create(ContactWriter::attributes($input));
+            $contact = Contact::query()->create([...ContactWriter::attributes($input), 'code' => $this->codes->for($input)]);
             $data = $contact->toData();
 
             $this->audit->record('contacts.contact.created', $data->reference(), ['name' => $data->displayName]);

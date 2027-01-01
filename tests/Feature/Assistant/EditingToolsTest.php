@@ -123,7 +123,7 @@ it('gives a service ordinary VAT when the studio charges it', function (): void 
 // --- clients, websites, domains
 
 it('corrects a client without touching the rest', function (): void {
-    $client = Studio::client(['email_consent' => true, 'roles' => ['client', 'supplier'], 'notes' => 'Chiamare al mattino', 'phone' => '02 111']);
+    $client = Studio::client(['email_consent' => true, 'roles' => ['client', 'supplier'], 'notes' => 'Chiamare al mattino', 'code' => 'PBE', 'phone' => '02 111']);
 
     $edited = claudeReads(UpdateClientTool::class, ['contact_id' => $client->id, 'pec' => 'Bellavista@PEC.test', 'phone' => '']);
     $client->refresh();
