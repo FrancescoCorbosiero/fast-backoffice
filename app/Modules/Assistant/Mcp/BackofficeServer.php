@@ -6,6 +6,7 @@ namespace App\Modules\Assistant\Mcp;
 
 use App\Modules\Assistant\Mcp\Tools\ActivityLogTool;
 use App\Modules\Assistant\Mcp\Tools\ContactOverviewTool;
+use App\Modules\Assistant\Mcp\Tools\ConvertLeadTool;
 use App\Modules\Assistant\Mcp\Tools\CreateQuoteTool;
 use App\Modules\Assistant\Mcp\Tools\FindInvoicesTool;
 use App\Modules\Assistant\Mcp\Tools\InvoicesToIssueTool;
@@ -14,6 +15,7 @@ use App\Modules\Assistant\Mcp\Tools\ListAccountsTool;
 use App\Modules\Assistant\Mcp\Tools\ListExpensesTool;
 use App\Modules\Assistant\Mcp\Tools\ListIncomeTool;
 use App\Modules\Assistant\Mcp\Tools\ListJournalTool;
+use App\Modules\Assistant\Mcp\Tools\ListLeadsTool;
 use App\Modules\Assistant\Mcp\Tools\ListServicesTool;
 use App\Modules\Assistant\Mcp\Tools\MarkIncomeInvoicedTool;
 use App\Modules\Assistant\Mcp\Tools\MonthlyReportTool;
@@ -24,6 +26,7 @@ use App\Modules\Assistant\Mcp\Tools\SaveExpenseTool;
 use App\Modules\Assistant\Mcp\Tools\SaveIncomeTool;
 use App\Modules\Assistant\Mcp\Tools\SaveInvoiceDraftTool;
 use App\Modules\Assistant\Mcp\Tools\SaveJournalEntryTool;
+use App\Modules\Assistant\Mcp\Tools\SaveLeadTool;
 use App\Modules\Assistant\Mcp\Tools\SaveRepositoryTool;
 use App\Modules\Assistant\Mcp\Tools\SaveServiceTool;
 use App\Modules\Assistant\Mcp\Tools\SearchContactsTool;
@@ -45,14 +48,17 @@ class BackofficeServer extends Server
 {
     protected string $name = 'Fast Backoffice';
 
-    protected string $version = '1.6.0';
+    protected string $version = '1.7.0';
 
     protected string $instructions = <<<'MARKDOWN'
-        Il gestionale dello studio: clienti, siti, domini, repository, preventivi, fatture, cassa e diario. Rispondi in italiano.
+        Il gestionale dello studio: clienti, possibili clienti (lead), siti, domini, repository, preventivi, fatture, cassa e diario. Rispondi in italiano.
 
         - Prima di scrivere, cerca il cliente con search_contacts. Se più clienti corrispondono, chiedi quale.
         - Prima di creare un record fermati una volta, anche se i dati obbligatori ci sono già tutti. In un solo messaggio di' che cosa registrerai, chiedi ciò che manca e proponi i campi facoltativi utili e i collegamenti possibili: la descrizione dello strumento dice quali (per esempio l'IBAN di un conto; sito, hosting, dominio e repository di un cliente). Più record insieme, un messaggio solo.
         - Il titolare può saltarne quanti vuole: crea con ciò che ti dà e non richiedere ciò che ha saltato. Non chiedere ciò che ha già detto o che puoi leggere. Se ti dice di procedere senza domande, crea e di' alla fine che cosa è rimasto vuoto. Per il diario non serve chiedere.
+        - Chi potrebbe diventare cliente è un lead, non un cliente: si registra con save_lead, e diventa cliente con convert_lead quando il titolare dice che ha accettato. Se prima vuole un preventivo, registralo con register_client, fai il preventivo, e quando accetta passa il suo contact_id a convert_lead.
+        - Quando il titolare racconta di aver sentito un lead, scrivilo nel lead con add_note, non nel diario, e chiedi quando risentirlo se non lo dice. "Chi devo sentire" è list_leads con due_by.
+        - Non registrare elenchi interi di contatti come lead di tua iniziativa: un lead si può chiudere come perso, non eliminare.
         - Non inventare prezzi, date, partite IVA o scadenze: se manca un dato necessario, chiedilo. I prezzi li decide il titolare; list_services dà quelli del listino.
         - Un cliente non si segna "in ritardo": il ritardo risulta da scadenze e incassi. late_payments dice chi lo è oggi. Se il titolare segnala un ritardo che lì non compare, spiega perché (fattura non emessa, non ancora scaduta o già incassata).
         - "Segna la fattura come saldata" si fa con record_payment: servono la data e il conto su cui è arrivato il denaro.
@@ -77,6 +83,9 @@ class BackofficeServer extends Server
     protected array $tools = [
         SearchContactsTool::class,
         ContactOverviewTool::class,
+        ListLeadsTool::class,
+        SaveLeadTool::class,
+        ConvertLeadTool::class,
         RegisterClientTool::class,
         UpdateClientTool::class,
         UpdateWebsiteTool::class,

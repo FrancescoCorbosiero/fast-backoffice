@@ -84,7 +84,7 @@ it('connects Claude after the owner signs in and approves, and signs what it wri
     $tokens = connectClaude($this, $owner);
 
     $this->withToken($tokens['access'])->postJson('/mcp', rpc('tools/list'))->assertOk()->assertJsonPath('result.tools.0.name', 'search_contacts')
-        ->assertJsonCount(30, 'result.tools')->assertJsonMissingPath('result.nextCursor'); // all in one page
+        ->assertJsonCount(33, 'result.tools')->assertJsonMissingPath('result.nextCursor'); // all in one page
     $this->withToken($tokens['access'])->postJson('/mcp', rpc('tools/call', [
         'name' => 'register_client',
         'arguments' => ['contact' => ['kind' => 'company', 'business_name' => 'Fioreria Prova Srl']],
@@ -135,7 +135,7 @@ it('offers no tool that issues, sends, deploys or deletes', function (): void {
     }
 
     // A new tool is added here on purpose: Claude can call it without asking (docs/assistant.md).
-    expect($names)->toBe(['search_contacts', 'contact_overview', 'register_client', 'update_client', 'update_website', 'update_domain', 'save_repository', 'start_subscription', 'update_subscription', 'stop_subscription', 'list_services', 'save_service', 'create_quote', 'update_quote', 'find_invoices', 'save_invoice_draft', 'late_payments', 'invoices_to_issue', 'mark_income_invoiced', 'record_payment', 'list_accounts', 'save_account', 'list_expenses', 'save_expense', 'list_income', 'save_income', 'monthly_report', 'activity_log', 'list_journal', 'save_journal_entry']);
+    expect($names)->toBe(['search_contacts', 'contact_overview', 'list_leads', 'save_lead', 'convert_lead', 'register_client', 'update_client', 'update_website', 'update_domain', 'save_repository', 'start_subscription', 'update_subscription', 'stop_subscription', 'list_services', 'save_service', 'create_quote', 'update_quote', 'find_invoices', 'save_invoice_draft', 'late_payments', 'invoices_to_issue', 'mark_income_invoiced', 'record_payment', 'list_accounts', 'save_account', 'list_expenses', 'save_expense', 'list_income', 'save_income', 'monthly_report', 'activity_log', 'list_journal', 'save_journal_entry']);
 });
 
 it('tells Claude to offer the optional fields before creating, tool by tool', function (): void {
@@ -150,7 +150,7 @@ it('tells Claude to offer the optional fields before creating, tool by tool', fu
     }
 
     // Every tool that creates a record but the journal's, which Claude writes by itself, and a payment, which has only required fields.
-    expect($asking)->toBe(['register_client', 'save_repository', 'start_subscription', 'save_service', 'create_quote', 'save_invoice_draft', 'save_account', 'save_expense', 'save_income']);
+    expect($asking)->toBe(['save_lead', 'register_client', 'save_repository', 'start_subscription', 'save_service', 'create_quote', 'save_invoice_draft', 'save_account', 'save_expense', 'save_income']);
 });
 
 it('opens nothing while it is switched off', function (): void {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Leads\Actions;
 
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Leads\Data\LeadData;
 use App\Modules\Leads\Data\LeadInput;
 use App\Modules\Leads\Enums\LeadStatus;
@@ -12,6 +13,8 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class CreateLead
 {
+    public function __construct(private RecordAuditEntry $audit) {}
+
     /**
      * @throws ValidationException
      */
@@ -19,7 +22,10 @@ final readonly class CreateLead
     {
         self::validate($input);
 
-        return Lead::query()->create([...self::attributes($input), 'status' => LeadStatus::New])->toData();
+        $lead = Lead::query()->create([...self::attributes($input), 'status' => LeadStatus::New])->toData();
+        $this->audit->record('leads.lead.created', $lead->reference(), ['name' => $lead->title(), 'source' => $lead->source]);
+
+        return $lead;
     }
 
     /**
