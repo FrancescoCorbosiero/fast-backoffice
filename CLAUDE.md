@@ -36,6 +36,7 @@ fast-backoffice is a single-user back office for an Italian web studio: clients 
 | Run a scheduled job now | `php artisan scheduling:run scheduling.prune-runs` |
 | Regenerate the FatturaPA golden files | `UPDATE_FATTURAPA_GOLDEN=1 vendor/bin/pest tests/Feature/Invoicing/TotalsAndXmlTest.php` then review the diff |
 | Log the recurring expenses that are due now | `php artisan scheduling:run cash.log-recurring` |
+| Email the owner the leads to call back now | `php artisan scheduling:run leads.follow-ups` |
 | Log the domain renewals that are due now | `php artisan scheduling:run domains.log-renewals` |
 | Rebuild cached paid amounts | `php artisan invoicing:rebuild-paid` |
 | Start scheduled campaigns / reconcile campaigns / sync Cal.com now | `php artisan scheduling:run mail.start-scheduled` · `mail.reconcile` · `calendar.sync` |
