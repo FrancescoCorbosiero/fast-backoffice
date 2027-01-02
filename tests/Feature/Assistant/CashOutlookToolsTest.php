@@ -60,7 +60,7 @@ it('refuses a schedule that would be wrong', function (array $arguments, string 
 it('logs the occurrence it is told, once, and takes it back', function (): void {
     $account = Account::factory()->create(['opening_balance_cents' => 10_000]);
     $expense = RecurringExpense::factory()->create(['account_id' => $account->id, 'next_due_on' => '2026-04-20']);
-    $april = ['recurring_expense_id' => $expense->id, 'due_on' => '2026-04-20'];
+    $april = ['recurring_expense_id' => $expense->id, 'due_on' => '2026-04-20', 'action' => 'pay'];
     expect(claudeReads(ListRecurringExpensesTool::class)['recurring_expenses'][0]['is_overdue'])->toBeTrue();
 
     $paid = claudeReads(LogRecurringExpenseTool::class, $april + ['paid_on' => '2026-04-22', 'amount' => '55']);
@@ -71,22 +71,22 @@ it('logs the occurrence it is told, once, and takes it back', function (): void 
     claude(LogRecurringExpenseTool::class, $april)->assertHasErrors(['2026-05-20']);
     expect(Movement::query()->count())->toBe(1);
 
-    $undone = claudeReads(LogRecurringExpenseTool::class, $april + ['undo' => true]);
+    $undone = claudeReads(LogRecurringExpenseTool::class, ['action' => 'undo'] + $april);
     expect($undone['next_due_on'])->toBe('2026-04-20')->and(Movement::query()->count())->toBe(0);
-    claude(LogRecurringExpenseTool::class, $april + ['undo' => true])->assertHasErrors(['non ha pagamenti']);
+    claude(LogRecurringExpenseTool::class, ['action' => 'undo'] + $april)->assertHasErrors(['non ha pagamenti']);
 });
 
 it('does not count twice an expense already recorded by hand, nor pay ahead of time', function (): void {
     $account = Account::factory()->create();
     $expense = RecurringExpense::factory()->create(['account_id' => $account->id, 'next_due_on' => '2026-05-10']);
     claude(SaveExpenseTool::class, ['description' => 'Figma', 'amount' => '50', 'occurred_on' => '2026-05-10', 'account_id' => $account->id])->assertOk();
-    $may = ['recurring_expense_id' => $expense->id, 'due_on' => '2026-05-10'];
+    $may = ['recurring_expense_id' => $expense->id, 'due_on' => '2026-05-10', 'action' => 'pay'];
 
     claude(LogRecurringExpenseTool::class, $may)->assertHasErrors(['confirm_repeated']);
     claude(LogRecurringExpenseTool::class, $may + ['confirm_repeated' => true])->assertOk();
-    claude(LogRecurringExpenseTool::class, ['recurring_expense_id' => $expense->id, 'due_on' => '2026-06-10'])->assertHasErrors(['data futura']);
+    claude(LogRecurringExpenseTool::class, ['recurring_expense_id' => $expense->id, 'due_on' => '2026-06-10', 'action' => 'pay'])->assertHasErrors(['data futura']);
     claude(SaveRecurringExpenseTool::class, ['recurring_expense_id' => $expense->id, 'is_active' => false])->assertOk();
-    claude(LogRecurringExpenseTool::class, ['recurring_expense_id' => $expense->id, 'due_on' => '2026-06-10', 'paid_on' => '2026-05-19'])->assertHasErrors(['disattivata']);
+    claude(LogRecurringExpenseTool::class, ['recurring_expense_id' => $expense->id, 'due_on' => '2026-06-10', 'action' => 'pay', 'paid_on' => '2026-05-19'])->assertHasErrors(['disattivata']);
 
     expect(Movement::query()->count())->toBe(2);
 });

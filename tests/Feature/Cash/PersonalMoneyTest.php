@@ -72,7 +72,7 @@ it('passes a personal recurring expense on to its payments and the projection', 
         ->and(claudeReads(ListRecurringExpensesTool::class))->toMatchArray(['business_total_per_year' => '120.00 EUR', 'personal_total_per_year' => '400.00 EUR'])
         ->and(claudeReads(CashFlowProjectionTool::class, ['months' => 1]))->toMatchArray(['expected_out' => '410.00 EUR', 'expected_out_personal' => '400.00 EUR']);
 
-    claude(LogRecurringExpenseTool::class, ['recurring_expense_id' => $id, 'due_on' => '2026-05-15'])->assertOk();
+    claude(LogRecurringExpenseTool::class, ['recurring_expense_id' => $id, 'due_on' => '2026-05-15', 'action' => 'pay'])->assertOk();
     $movement = Movement::query()->sole();
     expect($movement->is_personal)->toBeTrue()->and($movement->is_taxable)->toBeFalse();
 });

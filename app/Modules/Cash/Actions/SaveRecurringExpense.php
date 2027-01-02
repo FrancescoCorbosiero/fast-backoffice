@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Puts a standing cost on a schedule, or corrects one. It is never deleted:
- * it is switched off. Once an occurrence is paid the frequency and the first
+ * it is switched off. Once an occurrence is paid or skipped the frequency and the first
  * date are fixed, because the payments already logged follow them.
  */
 final readonly class SaveRecurringExpense
@@ -48,6 +48,7 @@ final readonly class SaveRecurringExpense
                 'is_active' => $input->isActive,
                 'notes' => $input->notes,
                 'is_personal' => $input->isPersonal,
+                'auto_log' => $input->autoLog,
             ]);
             if (! $expense->exists || $expense->isDirty('started_on')) {
                 $expense->next_due_on = $input->startedOn;
@@ -82,8 +83,8 @@ final readonly class SaveRecurringExpense
         if ($input->categoryId !== null && Category::query()->find($input->categoryId)?->kind !== CategoryKind::Expense) {
             $errors['category_id'] = 'Scegli una categoria di spesa.';
         }
-        if ($expense->exists && $expense->hasPayments()) {
-            $fixed = 'Un pagamento è già registrato: frequenza e prima scadenza non cambiano più. Disattiva questa spesa e creane una nuova.';
+        if ($expense->exists && $expense->lastClosedDueDate() !== null) {
+            $fixed = 'Una scadenza è già stata pagata o saltata: frequenza e prima scadenza non cambiano più. Disattiva questa spesa e creane una nuova.';
             if (! $input->startedOn->equalTo($expense->started_on)) {
                 $errors['started_on'] = $fixed;
             }

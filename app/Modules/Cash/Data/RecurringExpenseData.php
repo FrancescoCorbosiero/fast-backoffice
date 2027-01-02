@@ -24,11 +24,22 @@ final readonly class RecurringExpenseData
         public bool $isActive,
         public ?string $notes = null,
         public bool $isPersonal = false,
+        public bool $autoLog = true,
+        public ?CarbonImmutable $heldDueOn = null,
     ) {}
 
     public function reference(): Reference
     {
         return Reference::to('recurring_expense', $this->id);
+    }
+
+    /**
+     * Whether the daily job logs the occurrence that is due. Not the one the
+     * owner reopened, until it is paid or skipped, and not without an account.
+     */
+    public function logsItself(): bool
+    {
+        return $this->isActive && $this->autoLog && $this->accountId !== null && $this->heldDueOn?->equalTo($this->nextDueOn) !== true;
     }
 
     public function isOverdue(CarbonImmutable $today): bool

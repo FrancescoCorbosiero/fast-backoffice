@@ -32,13 +32,13 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 #[IsDestructive(false)]
 class SaveRecurringExpenseTool extends Tool
 {
-    private const array BLANK = ['name' => null, 'amount' => null, 'frequency' => null, 'first_due_on' => null, 'account_id' => null, 'category_id' => null, 'contact_id' => null, 'is_active' => true, 'notes' => null, 'is_personal' => false];
+    private const array BLANK = ['name' => null, 'amount' => null, 'frequency' => null, 'first_due_on' => null, 'account_id' => null, 'category_id' => null, 'contact_id' => null, 'is_active' => true, 'notes' => null, 'is_personal' => false, 'auto_log' => true];
 
     protected string $name = 'save_recurring_expense';
 
     protected string $title = 'Registra o corregge una spesa ricorrente';
 
-    protected string $description = 'Mette in calendario una spesa che torna a cadenza fissa, oppure ne corregge una se passi recurring_expense_id: cambiano solo i campi indicati. Non muove denaro: ogni pagamento si registra con log_recurring_expense. Una spesa non si elimina, si disattiva. I rinnovi di un dominio o di un hosting che hanno già il costo nella loro scheda non vanno ripetuti qui. Prima di creare proponi anche: conto, categoria (suggeriscine una), fornitore e note.';
+    protected string $description = 'Mette in calendario una spesa che torna a cadenza fissa, oppure ne corregge una se passi recurring_expense_id: cambiano solo i campi indicati. A ogni scadenza il gestionale registra da solo il pagamento, con l\'importo previsto: serve il conto. Anche le scadenze passate ancora aperte. Una spesa non si elimina, si disattiva. I rinnovi di un dominio o di un hosting che hanno già il costo nella loro scheda non vanno ripetuti qui. Prima di creare proponi anche: conto, categoria (suggeriscine una), fornitore e note.';
 
     public function __construct(
         private readonly ConnectionInterface $db,
@@ -59,14 +59,15 @@ class SaveRecurringExpenseTool extends Tool
             'recurring_expense_id' => $schema->integer()->description('Solo per correggere una spesa esistente, da list_recurring_expenses.'),
             'name' => $schema->string()->description('Es. "VPS Contabo". Obbligatorio per una nuova spesa.'),
             'amount' => $schema->string()->description('In euro, per ogni scadenza, es. "12.50". Obbligatorio per una nuova spesa.'),
-            'frequency' => $schema->string()->enum(array_column(Frequency::cases(), 'value'))->description('Obbligatoria per una nuova spesa. Non cambia più dopo il primo pagamento registrato.'),
-            'first_due_on' => $schema->string()->description('La prossima scadenza ancora da pagare, YYYY-MM-DD, non la data in cui il servizio è iniziato: da qui in poi ogni scadenza attende un pagamento. Il suo giorno vale per tutte. Obbligatoria per una nuova spesa. Non cambia più dopo il primo pagamento registrato.'),
+            'frequency' => $schema->string()->enum(array_column(Frequency::cases(), 'value'))->description('Obbligatoria per una nuova spesa. Non cambia più dopo la prima scadenza chiusa.'),
+            'first_due_on' => $schema->string()->description('La prossima scadenza ancora da pagare, YYYY-MM-DD, non la data in cui il servizio è iniziato: da qui in poi ogni scadenza, anche passata, viene registrata come pagata. Il suo giorno vale per tutte. Obbligatoria per una nuova spesa. Non cambia più dopo la prima scadenza chiusa.'),
             'account_id' => $schema->integer()->description('Conto da cui esce di solito, da list_accounts. 0 per toglierlo.'),
             'category_id' => $schema->integer()->description('Categoria di spesa, da list_accounts. 0 per toglierla.'),
             'contact_id' => $schema->integer()->description('Fornitore, da search_contacts. 0 per toglierlo.'),
             'is_active' => $schema->boolean()->description('false quando la spesa finisce.'),
             'notes' => $schema->string(),
             'is_personal' => $schema->boolean()->description('true se è una spesa personale del titolare (bollo, assicurazione dell\'auto): resta fuori dai costi dell\'attività. Vale per i pagamenti registrati da qui in poi. false se assente.'),
+            'auto_log' => $schema->boolean()->description('true se assente: a ogni scadenza il pagamento si registra da solo, se c\'è il conto. false solo se il titolare vuole confermare ogni volta.'),
             'new_category' => $schema->string()->description('Nome di una categoria di spesa da creare, se nessuna di quelle presenti va bene. In alternativa a category_id.'),
         ];
     }
@@ -83,6 +84,7 @@ class SaveRecurringExpenseTool extends Tool
             'category_id' => ['nullable', 'integer', 'prohibits:new_category'],
             'new_category' => ['nullable', 'string', 'max:60'],
             'is_personal' => ['nullable', 'boolean'],
+            'auto_log' => ['nullable', 'boolean'],
             'contact_id' => ['nullable', 'integer'],
             'is_active' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -141,6 +143,7 @@ class SaveRecurringExpenseTool extends Tool
             'is_active' => $expense->isActive,
             'notes' => $expense->notes,
             'is_personal' => $expense->isPersonal,
+            'auto_log' => $expense->autoLog,
         ];
     }
 }
