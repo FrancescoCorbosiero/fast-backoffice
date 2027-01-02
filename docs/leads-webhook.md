@@ -34,5 +34,7 @@ The site answers the visitor without depending on this call: a short timeout, an
 
 ## Turn it on
 
-1. `openssl rand -hex 32`, and put the result in `.env.production` as `LEADS_WEBHOOK_SECRET`; then `bin/prod deploy`, or `bin/prod up` if this version is already there.
+1. `bin/prod leads-key` makes the key, saves it in `.env.production` as `LEADS_WEBHOOK_SECRET`, restarts what needs it and shows it. Run again, it only shows the key: it never replaces one.
 2. The same value in the sites' own environment, never in a repository.
+
+To change the key, empty `LEADS_WEBHOOK_SECRET` in `.env.production` and run `bin/prod leads-key`. Until the sites have the new one, their requests are refused (401) and only the sites' own emails arrive.

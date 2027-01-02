@@ -11,7 +11,7 @@ use Symfony\Component\Process\Process;
  *
  * @param  list<string>  $arguments
  * @param  array<string, string>  $answers
- * @return array{process: Process, calls: list<string>, root: string}
+ * @return array{process: Process, calls: list<string>, root: string, env: string, mode: int}
  */
 function runProd(array $arguments, ?string $envFile = "APP_ENV=production\n", array $answers = [], ?string $typed = null): array
 {
@@ -23,6 +23,7 @@ function runProd(array $arguments, ?string $envFile = "APP_ENV=production\n", ar
     touch($root.'/docker-compose.proxy.yml');
     if ($envFile !== null) {
         file_put_contents($root.'/.env.production', $envFile);
+        chmod($root.'/.env.production', 0o600);
     }
 
     file_put_contents($root.'/stub/docker', <<<'SH'
@@ -63,9 +64,12 @@ function runProd(array $arguments, ?string $envFile = "APP_ENV=production\n", ar
     $process->run();
 
     $calls = is_file($root.'/calls.log') ? file($root.'/calls.log', FILE_IGNORE_NEW_LINES) : false;
+    $file = $root.'/.env.production';
+    $env = is_file($file) ? (string) file_get_contents($file) : '';
+    $mode = is_file($file) ? fileperms($file) & 0o777 : 0;
     (new Process(['rm', '-rf', $root]))->run();
 
-    return ['process' => $process, 'calls' => $calls === false ? [] : $calls, 'root' => $root];
+    return ['process' => $process, 'calls' => $calls === false ? [] : $calls, 'root' => $root, 'env' => $env, 'mode' => $mode];
 }
 
 const PROD_COMPOSE = 'docker compose -f docker-compose.prod.yml --env-file .env.production';
@@ -269,3 +273,30 @@ it('does not reset under a running pipeline worker', function (): void {
 
     expect($run['process']->getExitCode())->toBe(1)->and(implode("\n", $run['calls']))->not->toContain('data:reset');
 });
+
+it('makes the key of the contact forms once, saves it and restarts the app with it', function (string $before, string $after): void {
+    $run = runProd(['leads-key'], $before);
+
+    preg_match('/^LEADS_WEBHOOK_SECRET=([0-9a-f]{64})$/m', $run['env'], $key);
+    expect($run['process']->getExitCode())->toBe(0)
+        ->and($key)->not->toBe([])
+        ->and($run['env'])->toBe(str_replace('{key}', $key[1], $after))
+        ->and($run['mode'])->toBe(0o600)
+        ->and($run['process']->getOutput())->toContain($key[1])
+        ->and($run['calls'])->toContain(PROD_COMPOSE.' up -d')
+        ->and(implode("\n", $run['calls']))->not->toContain($key[1]);
+})->with([
+    'an empty line' => ["A=1\nLEADS_WEBHOOK_SECRET=\nB=2\n", "A=1\nLEADS_WEBHOOK_SECRET={key}\nB=2\n"],
+    'empty quotes and a comment' => ["LEADS_WEBHOOK_SECRET=\"\" # later\nB=2\n", "LEADS_WEBHOOK_SECRET={key}\nB=2\n"],
+    'no line' => ["A=1\n# LEADS_WEBHOOK_SECRET=old\n", "A=1\n# LEADS_WEBHOOK_SECRET=old\nLEADS_WEBHOOK_SECRET={key}\n"],
+    'no line, and no newline at the end' => ['A=1', "A=1\nLEADS_WEBHOOK_SECRET={key}\n"],
+]);
+
+it('only shows a key that is already there', function (string $envFile): void {
+    $run = runProd(['leads-key'], $envFile);
+
+    expect($run['process']->getExitCode())->toBe(0)
+        ->and($run['process']->getOutput())->toContain("  already-there\n")
+        ->and($run['env'])->toBe($envFile)
+        ->and(implode("\n", $run['calls']))->not->toContain(' up ');
+})->with([["LEADS_WEBHOOK_SECRET=already-there\n"], ["LEADS_WEBHOOK_SECRET='already-there' # the sites\n"]]);
