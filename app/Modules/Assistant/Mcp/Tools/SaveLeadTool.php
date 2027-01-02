@@ -38,9 +38,6 @@ class SaveLeadTool extends Tool
 
     private const array BLANK = ['name' => null, 'company' => null, 'email' => null, 'phone' => null, 'source' => null, 'estimated_value' => null, 'next_follow_up_on' => null, 'notes' => null, 'status' => 'new', 'lost_reason' => null];
 
-    /** What the panel's form accepts. */
-    private const int NOTES = 4000;
-
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly CreateLead $create,
@@ -87,7 +84,7 @@ class SaveLeadTool extends Tool
             'lost_reason' => ['nullable', 'string', 'max:500'],
             'add_note' => ['nullable', 'string', 'max:2000'],
             'note_on' => ['nullable', Rules::DATE, 'before_or_equal:today'],
-            'notes' => ['nullable', 'string', 'max:'.self::NOTES],
+            'notes' => ['nullable', 'string', 'max:'.LeadInput::NOTES_LENGTH],
             'allow_duplicate' => ['nullable', 'boolean'],
         ], [...Rules::MESSAGES, 'note_on.before_or_equal' => 'Una nota non può avere una data futura.']);
         $input = Rules::withoutBlank($input, ['name', 'status', 'add_note', 'note_on']);
@@ -153,8 +150,8 @@ class SaveLeadTool extends Tool
         $day = CarbonImmutable::parse(Shape::string($input, 'note_on', Date::today()->toDateString()))->format('d/m/Y');
         $notes = ($notes === null ? '' : $notes."\n").$day.': '.trim($line);
 
-        if (mb_strlen($notes) > self::NOTES) {
-            throw ValidationException::withMessages(['add_note' => 'Le note di questo lead superano i '.self::NOTES.' caratteri: accorcia prima le più vecchie, passando notes.']);
+        if (mb_strlen($notes) > LeadInput::NOTES_LENGTH) {
+            throw ValidationException::withMessages(['add_note' => 'Le note di questo lead superano i '.LeadInput::NOTES_LENGTH.' caratteri: accorcia prima le più vecchie, passando notes.']);
         }
 
         return $notes;

@@ -30,7 +30,7 @@ class ResetData extends Command
         'audit_entries', 'bookings', 'cache', 'cache_locks', 'calendar_webhook_events', 'campaign_recipients', 'campaigns',
         'cash_accounts', 'cash_movements', 'cash_recurring_expenses', 'catalog_services', 'change_request_attachments',
         'change_requests', 'contacts', 'domains', 'failed_jobs', 'income_invoicings', 'invoices', 'job_batches', 'job_runs',
-        'jobs', 'journal_entries', 'leads', 'mail_events', 'number_sequences', 'payment_requests', 'pec_messages',
+        'jobs', 'journal_entries', 'lead_requests', 'leads', 'mail_events', 'number_sequences', 'payment_requests', 'pec_messages',
         'portal_sign_ins', 'quotes', 'recurring_invoices', 'repositories', 'sdi_transmissions', 'sessions', 'stored_files',
         'supplier_invoices', 'website_pipelines', 'websites',
     ];

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Calendar\Integrations;
+namespace App\Support;
 
 /**
- * Cal.com signs each delivery: X-Cal-Signature-256 is the hex HMAC-SHA256
- * of the raw body with the webhook's secret.
+ * How Cal.com and the studio's own sites sign a delivery: the hex
+ * HMAC-SHA256 of the raw body with a shared secret.
  */
 final class WebhookSignature
 {

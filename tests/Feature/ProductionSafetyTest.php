@@ -50,7 +50,7 @@ it('ships a production environment template with debug off and no secret filled 
     $template = (string) file_get_contents(base_path('.env.production.example'));
 
     expect($template)->toContain("APP_ENV=production\n")->toContain("APP_DEBUG=false\n")->toContain("SESSION_SECURE_COOKIE=true\n")->toContain("ASSISTANT_ENABLED=false\n")
-        ->and(preg_match('/^(APP_KEY|DB_PASSWORD|PEC_PASSWORD|AWS_SECRET_ACCESS_KEY|FILES_S3_SECRET|CALCOM_WEBHOOK_SECRET|PASSPORT_PRIVATE_KEY)=\S*[A-Za-z0-9+\/]{16,}/m', $template))->toBe(0)
+        ->and(preg_match('/^(APP_KEY|DB_PASSWORD|PEC_PASSWORD|AWS_SECRET_ACCESS_KEY|FILES_S3_SECRET|CALCOM_WEBHOOK_SECRET|LEADS_WEBHOOK_SECRET|PASSPORT_PRIVATE_KEY)=\S*[A-Za-z0-9+\/]{16,}/m', $template))->toBe(0)
         ->and((string) file_get_contents(base_path('.gitignore')))->toContain(".env.production\n");
 });
 

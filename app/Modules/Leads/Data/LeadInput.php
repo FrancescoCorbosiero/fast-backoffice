@@ -10,6 +10,9 @@ use Carbon\CarbonImmutable;
 
 final readonly class LeadInput
 {
+    /** What a lead's notes hold, from the panel, Claude or a form. */
+    public const int NOTES_LENGTH = 20_000;
+
     public function __construct(
         public string $name,
         public ?string $company = null,
