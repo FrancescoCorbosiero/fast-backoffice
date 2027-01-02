@@ -24,6 +24,7 @@ Usage: bin/prod <command>
   deploy [--no-pull]    a new version: git pull, build, migrate, restart (runbook §3)
   artisan <command...>  php artisan in the app container
   mail-test <address>   send a test email now and show what the mail provider answered
+  leads-key             the key the sites' contact forms sign with: made the first time, then only shown
   logs [service...]     the logs (app, horizon, scheduler and web when no service is named)
   shell [service]       a shell in a container (app when none is named)
   backup                back up the database and the photos now
@@ -390,6 +391,42 @@ reset_undo() {
     note "Done: $from is back. What was there a moment ago: $copy"
 }
 
+# --- The sites' contact forms (docs/leads-webhook.md) ------------------------
+
+# LEADS_WEBHOOK_SECRET in .env.production, without quotes or a comment.
+leads_key_value() {
+    sed -nE 's/^[[:space:]]*(export[[:space:]]+)?LEADS_WEBHOOK_SECRET[[:space:]]*=[[:space:]]*["'\'']?([^"'\''#[:space:]]*).*$/\2/p' "$env_file" | tail -n 1
+}
+
+# A key that is already there is never replaced: the sites sign with it.
+leads_key() {
+    [ $# -eq 0 ] || fail 'usage: bin/prod leads-key'
+    local key
+    key=$(leads_key_value)
+
+    if [ -z "$key" ]; then
+        command -v openssl >/dev/null || fail 'openssl is not installed on this machine.'
+        key=$(openssl rand -hex 32)
+        [[ $key =~ ^[0-9a-f]{64}$ ]] || fail 'openssl gave no key: nothing was changed.'
+        # Through stdin, so that the key is in no command line.
+        if grep -Eq '^[[:space:]]*(export[[:space:]]+)?LEADS_WEBHOOK_SECRET[[:space:]]*=' "$env_file"; then
+            printf 's/^[[:space:]]*(export[[:space:]]+)?LEADS_WEBHOOK_SECRET[[:space:]]*=.*$/LEADS_WEBHOOK_SECRET=%s/\n' "$key" \
+                | sed -E -i --follow-symlinks -f /dev/stdin "$env_file"
+        else
+            # On a line of its own, also when the file doesn't end with one.
+            [ -z "$(tail -c 1 "$env_file")" ] || printf '\n' >>"$env_file"
+            printf 'LEADS_WEBHOOK_SECRET=%s\n' "$key" >>"$env_file"
+        fi
+        [ "$(leads_key_value)" = "$key" ] || fail "the key could not be written to $env_file."
+        up
+        note 'New key, saved in .env.production; the app runs with it. Put it in the environment of each site, never in a chat or a repository:'
+    else
+        note 'The key in .env.production. Each site has the same one in its environment:'
+    fi
+
+    printf '\n  %s\n' "$key"
+}
+
 logs() {
     [ $# -gt 0 ] || set -- app horizon scheduler web
     if [ -t 1 ]; then
@@ -429,6 +466,7 @@ main() {
             ;;
         reset) reset ;;
         reset-undo) reset_undo "$@" ;;
+        leads-key) leads_key "$@" ;;
         logs) logs "$@" ;;
         shell) compose exec "${1:-app}" sh ;;
         backup) compose exec -T backup backup ;;
