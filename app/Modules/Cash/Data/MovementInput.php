@@ -17,6 +17,9 @@ use InvalidArgumentException;
  */
 final readonly class MovementInput
 {
+    /** A personal movement never counts in the business's figures. */
+    public bool $isTaxable;
+
     public function __construct(
         public int $accountId,
         public Direction $direction,
@@ -26,9 +29,12 @@ final readonly class MovementInput
         public ?int $categoryId = null,
         public ?int $contactId = null,
         public ?Reference $allocation = null,
-        public bool $isTaxable = true,
+        bool $isTaxable = true,
         public ?string $notes = null,
-    ) {}
+        public bool $isPersonal = false,
+    ) {
+        $this->isTaxable = $isTaxable && ! $isPersonal;
+    }
 
     /**
      * From form state: "amount" as a decimal string, "occurred_on" as a date.
@@ -49,6 +55,7 @@ final readonly class MovementInput
             contactId: Shape::int($data, 'contact_id', 0) > 0 ? Shape::int($data, 'contact_id') : null,
             isTaxable: Shape::bool($data, 'is_taxable', true),
             notes: Shape::nullableString($data, 'notes'),
+            isPersonal: Shape::bool($data, 'is_personal'),
         );
     }
 
@@ -56,7 +63,7 @@ final readonly class MovementInput
     {
         return new self(
             $this->accountId, $this->direction, $this->amount, $this->occurredOn, $this->description,
-            $this->categoryId, $this->contactId, $allocation, $this->isTaxable, $this->notes,
+            $this->categoryId, $this->contactId, $allocation, $this->isTaxable, $this->notes, $this->isPersonal,
         );
     }
 }

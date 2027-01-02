@@ -78,10 +78,27 @@ final readonly class Analytics
 
     public function total(Direction $direction, CarbonImmutable $from, CarbonImmutable $to, bool $taxableOnly = true): Money
     {
+        return $this->sum($direction, $from, $to, $taxableOnly ? 'is_taxable' : null);
+    }
+
+    /**
+     * The owner's own money, which the other figures leave out. Transfers
+     * and loans are in neither.
+     */
+    public function personalTotal(Direction $direction, CarbonImmutable $from, CarbonImmutable $to): Money
+    {
+        return $this->sum($direction, $from, $to, 'is_personal');
+    }
+
+    /**
+     * @param  'is_taxable'|'is_personal'|null  $flag  only the movements that carry it
+     */
+    private function sum(Direction $direction, CarbonImmutable $from, CarbonImmutable $to, ?string $flag): Money
+    {
         $sum = Movement::query()->toBase()
             ->where('direction', $direction->value)
             ->whereBetween('occurred_on', [$from->toDateString(), $to->toDateString()])
-            ->when($taxableOnly, fn (Builder $query) => $query->where('is_taxable', true))
+            ->when($flag !== null, fn (Builder $query) => $query->where((string) $flag, true))
             ->sum('amount_cents');
 
         return new Money((int) $sum, $this->currency);
@@ -95,12 +112,29 @@ final readonly class Analytics
      */
     public function byCategory(Direction $direction, CarbonImmutable $from, CarbonImmutable $to, bool $taxableOnly = true): array
     {
+        return $this->categories($direction, $from, $to, $taxableOnly ? 'is_taxable' : null);
+    }
+
+    /**
+     * @return list<CategoryTotal> as byCategory, for the owner's own money
+     */
+    public function personalByCategory(Direction $direction, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->categories($direction, $from, $to, 'is_personal');
+    }
+
+    /**
+     * @param  'is_taxable'|'is_personal'|null  $flag  only the movements that carry it
+     * @return list<CategoryTotal>
+     */
+    private function categories(Direction $direction, CarbonImmutable $from, CarbonImmutable $to, ?string $flag): array
+    {
         $rows = Movement::query()->toBase()
             ->leftJoin('cash_categories', 'cash_categories.id', '=', 'cash_movements.category_id')
             ->selectRaw('cash_movements.category_id, cash_categories.name, sum(cash_movements.amount_cents) as total, count(*) as movements')
             ->where('cash_movements.direction', $direction->value)
             ->whereBetween('cash_movements.occurred_on', [$from->toDateString(), $to->toDateString()])
-            ->when($taxableOnly, fn (Builder $query) => $query->where('cash_movements.is_taxable', true))
+            ->when($flag !== null, fn (Builder $query) => $query->where('cash_movements.'.$flag, true))
             ->groupBy('cash_movements.category_id', 'cash_categories.name')
             ->orderByDesc('total')
             ->get();

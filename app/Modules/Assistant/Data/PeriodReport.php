@@ -30,6 +30,7 @@ final readonly class PeriodReport
      * @param  list<WebsiteData>  $newWebsites
      * @param  list<DomainData>  $newDomains
      * @param  list<ChangeRequestData>  $changesDeployed
+     * @param  list<CategoryTotal>  $personalExpensesByCategory
      * @param  list<EntryData>  $journal  work, calls and decisions; to-dos and monologues stay out
      */
     public function __construct(
@@ -48,5 +49,8 @@ final readonly class PeriodReport
         public array $newDomains,
         public array $changesDeployed,
         public array $journal,
+        public Money $personalIncome,
+        public Money $personalExpenses,
+        public array $personalExpensesByCategory,
     ) {}
 }

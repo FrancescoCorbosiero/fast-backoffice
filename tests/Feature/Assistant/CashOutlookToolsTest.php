@@ -30,7 +30,7 @@ it('puts a cost on a schedule, corrects it and switches it off', function (): vo
         ->and($created['recurring_expense']['url'])->toEndWith("/admin/cash/recurring-expenses/{$id}/edit")
         ->and(Movement::query()->count())->toBe(0);
     claude(SaveRecurringExpenseTool::class, ['name' => 'Dominio', 'amount' => '10', 'frequency' => 'yearly', 'first_due_on' => '2026-07-01'])->assertOk();
-    expect(claudeReads(ListRecurringExpensesTool::class)['total_per_year'])->toBe('160.00 EUR');
+    expect(claudeReads(ListRecurringExpensesTool::class)['business_total_per_year'])->toBe('160.00 EUR');
 
     $edited = claudeReads(SaveRecurringExpenseTool::class, ['recurring_expense_id' => $id, 'amount' => '15', 'first_due_on' => '2026-06-10', 'category_id' => 0]);
     expect(array_column($edited['changes'], 'field'))->toBe(['amount', 'first_due_on', 'category_id'])

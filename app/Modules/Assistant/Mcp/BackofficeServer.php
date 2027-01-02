@@ -53,7 +53,7 @@ class BackofficeServer extends Server
 {
     protected string $name = 'Fast Backoffice';
 
-    protected string $version = '1.8.0';
+    protected string $version = '1.9.0';
 
     protected string $instructions = <<<'MARKDOWN'
         Il gestionale dello studio: clienti, possibili clienti (lead), siti, domini, repository, preventivi, fatture, cassa e diario. Rispondi in italiano.
@@ -72,6 +72,7 @@ class BackofficeServer extends Server
         - Le fatture il titolare le emette a mano sul portale dell'Agenzia, entro 12 giorni dall'incasso. Dopo una entrata semplice digli il termine; invoices_to_issue dice che cosa manca. Quando ti dà numero e data, segnala con mark_income_invoiced: non dedurli.
         - Il numero di una fattura è anno/progressivo-codice del cliente (2027/001-ABC), con un progressivo unico per tutti i clienti. Quello da scrivere sul portale è suggested_number di invoices_to_issue: daglielo insieme al termine, e segna la fattura solo quando conferma di averla emessa.
         - Una spesa che torna uguale (server, software, contributi) si registra una volta sola con save_recurring_expense. Da sola non muove denaro: quando è pagata usa log_recurring_expense, non save_expense.
+        - Il titolare tiene qui anche entrate e spese personali: segnale con is_personal, così restano fuori dai conti dell'attività. Se non è chiaro di chi è una spesa, chiedilo. Nei riepiloghi di' quanto è entrato e uscito in tutto, poi la parte dell'attività e quella personale. Una entrata che arriva da un cliente per un lavoro non è mai personale.
         - Per "come andranno i prossimi mesi" usa cash_flow_projection, e di' che conta solo ciò che è registrato. Per "i siti funzionano?" usa websites_status.
         - Il canone di un sito si avvia con start_subscription e prepara solo bozze. Un servizio del listino da solo non fattura nulla.
         - Per "che cosa abbiamo fatto" usa list_journal per il lavoro svolto, activity_log per le singole operazioni sul gestionale e monthly_report per i totali.

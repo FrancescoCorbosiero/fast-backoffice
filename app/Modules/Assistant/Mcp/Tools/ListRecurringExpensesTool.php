@@ -26,7 +26,7 @@ class ListRecurringExpensesTool extends Tool
 
     protected string $title = 'Spese ricorrenti';
 
-    protected string $description = 'Le spese che tornano a cadenza fissa (server, software, contributi), con importo, prossima scadenza e costo totale in un anno. is_overdue: la scadenza è passata e il pagamento non è registrato.';
+    protected string $description = 'Le spese che tornano a cadenza fissa (server, software, contributi), con importo, prossima scadenza e costo totale in un anno, dell\'attività e personale. is_overdue: la scadenza è passata e il pagamento non è registrato.';
 
     public function __construct(
         private readonly RecurringExpenses $expenses,
@@ -42,6 +42,17 @@ class ListRecurringExpensesTool extends Tool
         return ['include_inactive' => $schema->boolean()->description('Anche le spese disattivate.')];
     }
 
+    /**
+     * @param  list<RecurringExpenseData>  $expenses
+     */
+    private static function perYear(array $expenses, bool $personal): Money
+    {
+        return Money::sum(array_map(
+            fn (RecurringExpenseData $expense): Money => $expense->amount->multipliedBy(intdiv(12, $expense->frequency->months())),
+            array_filter($expenses, fn (RecurringExpenseData $expense): bool => $expense->isPersonal === $personal),
+        ));
+    }
+
     public function handle(Request $request): ResponseFactory
     {
         $input = $request->validate(['include_inactive' => ['nullable', 'boolean']]);
@@ -51,7 +62,8 @@ class ListRecurringExpensesTool extends Tool
 
         return Response::structured([
             'today' => $today->toDateString(),
-            'total_per_year' => Present::money(Money::sum(array_map(fn (RecurringExpenseData $e): Money => $e->amount->multipliedBy(intdiv(12, $e->frequency->months())), $active))),
+            'business_total_per_year' => Present::money(self::perYear($active, personal: false)),
+            'personal_total_per_year' => Present::money(self::perYear($active, personal: true)),
             'recurring_expenses' => array_map(fn (RecurringExpenseData $e): array => Present::recurringExpense(
                 $e,
                 $e->accountId === null ? null : $this->accounts->find($e->accountId)?->name,

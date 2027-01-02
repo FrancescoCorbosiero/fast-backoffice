@@ -64,7 +64,8 @@ class SaveIncomeTool extends SaveMovementTool
             'new_category' => $schema->string()->description('Nome di una categoria da creare, se nessuna di quelle presenti va bene. In alternativa a category_id.'),
             'contact_id' => $schema->integer()->description('Cliente o altro contatto, da search_contacts. 0 per toglierlo.'),
             'notes' => $schema->string(),
-            'counts_as_revenue' => $schema->boolean()->description('true se assente. false per denaro proprio, prestiti o rimborsi: entra nel saldo ma non nei ricavi.'),
+            'counts_as_revenue' => $schema->boolean()->description('true se assente. false per prestiti, rimborsi o versamenti propri: entra nel saldo ma non nei ricavi.'),
+            'is_personal' => $schema->boolean()->description('true per denaro personale del titolare, estraneo all\'attività: non conta nei ricavi e non chiede fattura. false se assente.'),
             'not_for_invoice' => $schema->boolean()->description('Solo se il titolare conferma che non è il pagamento della fattura aperta segnalata.'),
             'confirm_repeated' => $schema->boolean()->description('Solo se il titolare conferma due entrate distinte con stesso importo, stesso giorno e stesso conto.'),
         ];

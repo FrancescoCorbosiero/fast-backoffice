@@ -28,6 +28,7 @@ final readonly class RecurringExpenseInput
         public ?int $contactId = null,
         public bool $isActive = true,
         public ?string $notes = null,
+        public bool $isPersonal = false,
     ) {}
 
     /**
@@ -50,6 +51,7 @@ final readonly class RecurringExpenseInput
             contactId: Shape::int($data, 'contact_id') ?: null,
             isActive: Shape::bool($data, 'is_active', true),
             notes: Shape::nullableString($data, 'notes'),
+            isPersonal: Shape::bool($data, 'is_personal'),
         );
     }
 }

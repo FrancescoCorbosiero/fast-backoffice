@@ -32,7 +32,7 @@ use Laravel\Mcp\Server\Tool;
  */
 abstract class SaveMovementTool extends Tool
 {
-    private const array BLANK = ['description' => null, 'amount' => null, 'occurred_on' => null, 'account_id' => null, 'category_id' => null, 'contact_id' => null, 'notes' => null, 'counts_as_revenue' => true];
+    private const array BLANK = ['description' => null, 'amount' => null, 'occurred_on' => null, 'account_id' => null, 'category_id' => null, 'contact_id' => null, 'notes' => null, 'counts_as_revenue' => true, 'is_personal' => false];
 
     public function __construct(
         private readonly ConnectionInterface $db,
@@ -87,6 +87,7 @@ abstract class SaveMovementTool extends Tool
             'notes' => ['nullable', 'string', 'max:2000'],
             'confirm_repeated' => ['nullable', 'boolean'],
             'counts_as_revenue' => ['nullable', 'boolean'],
+            'is_personal' => ['nullable', 'boolean'],
             'not_for_invoice' => ['nullable', 'boolean'],
         ], Rules::MESSAGES);
 
@@ -107,7 +108,7 @@ abstract class SaveMovementTool extends Tool
             $movement = MovementInput::fromArray([
                 ...Changes::merge($current, Rules::withoutBlank($input, ['amount', 'occurred_on'])),
                 'direction' => $this->direction()->value,
-                'is_taxable' => isset($input['counts_as_revenue']) ? Shape::bool($input, 'counts_as_revenue') : ($existing->isTaxable ?? true),
+                ...self::purpose($input, $existing),
             ]);
             $this->check($movement, $existing, Shape::bool($input, 'confirm_repeated'));
             $this->checkFurther($input, $movement);
@@ -123,6 +124,31 @@ abstract class SaveMovementTool extends Tool
             'account_balance' => $account === null ? null : Present::money($account->balance),
             'changes' => $existing === null ? [] : Changes::between($current, self::fields($saved)),
         ]);
+    }
+
+    /**
+     * Whose money it is. Saying one of the two flags settles the other, so an
+     * answer never leaves a personal movement among the business's figures.
+     *
+     * @param  array<array-key, mixed>  $input
+     * @return array{is_personal: bool, is_taxable: bool}
+     */
+    private static function purpose(array $input, ?MovementData $existing): array
+    {
+        $counts = isset($input['counts_as_revenue']) ? Shape::bool($input, 'counts_as_revenue') : null;
+        $personal = isset($input['is_personal']) ? Shape::bool($input, 'is_personal') : null;
+
+        if ($counts === true && $personal === true) {
+            throw ValidationException::withMessages(['is_personal' => 'Il denaro personale non conta nei ricavi: indica solo uno dei due.']);
+        }
+
+        $wasPersonal = $existing->isPersonal ?? false;
+        $isPersonal = $personal ?? ($counts === true ? false : $wasPersonal);
+
+        return [
+            'is_personal' => $isPersonal,
+            'is_taxable' => ! $isPersonal && ($counts ?? ($wasPersonal || ($existing->isTaxable ?? true))),
+        ];
     }
 
     private function movement(int $id): MovementData
@@ -166,6 +192,7 @@ abstract class SaveMovementTool extends Tool
             'contact_id' => $movement->contactId,
             'notes' => $movement->notes,
             'counts_as_revenue' => $movement->isTaxable,
+            'is_personal' => $movement->isPersonal,
         ];
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Cash\Data;
 
 use App\Kernel\Money\Money;
+use App\Modules\Cash\Enums\Direction;
 use Carbon\CarbonImmutable;
 
 /**
@@ -29,6 +30,17 @@ final readonly class Projection
     public function net(): Money
     {
         return $this->in->minus($this->out);
+    }
+
+    /**
+     * How much of the money out is the owner's own, not the business's.
+     */
+    public function personalOut(): Money
+    {
+        return Money::sum(array_map(
+            fn (ExpectedFlow $flow): Money => $flow->amount,
+            array_filter($this->flows, fn (ExpectedFlow $flow): bool => $flow->isPersonal && $flow->direction === Direction::Out),
+        ), $this->out->currency);
     }
 
     public function isEmpty(): bool

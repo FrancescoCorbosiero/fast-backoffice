@@ -8,15 +8,18 @@ use App\Kernel\Dates\Frequency;
 use App\Modules\Assistant\Support\Changes;
 use App\Modules\Assistant\Support\Present;
 use App\Modules\Assistant\Support\Rules;
+use App\Modules\Cash\Actions\CreateCategory;
 use App\Modules\Cash\Actions\SaveRecurringExpense;
 use App\Modules\Cash\Data\RecurringExpenseData;
 use App\Modules\Cash\Data\RecurringExpenseInput;
+use App\Modules\Cash\Enums\CategoryKind;
 use App\Modules\Cash\Queries\Accounts;
 use App\Modules\Cash\Queries\Categories;
 use App\Modules\Cash\Queries\RecurringExpenses;
 use App\Modules\Contacts\Queries\FindContact;
 use App\Support\Shape;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +32,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 #[IsDestructive(false)]
 class SaveRecurringExpenseTool extends Tool
 {
-    private const array BLANK = ['name' => null, 'amount' => null, 'frequency' => null, 'first_due_on' => null, 'account_id' => null, 'category_id' => null, 'contact_id' => null, 'is_active' => true, 'notes' => null];
+    private const array BLANK = ['name' => null, 'amount' => null, 'frequency' => null, 'first_due_on' => null, 'account_id' => null, 'category_id' => null, 'contact_id' => null, 'is_active' => true, 'notes' => null, 'is_personal' => false];
 
     protected string $name = 'save_recurring_expense';
 
@@ -38,6 +41,8 @@ class SaveRecurringExpenseTool extends Tool
     protected string $description = 'Mette in calendario una spesa che torna a cadenza fissa, oppure ne corregge una se passi recurring_expense_id: cambiano solo i campi indicati. Non muove denaro: ogni pagamento si registra con log_recurring_expense. Una spesa non si elimina, si disattiva. I rinnovi di un dominio o di un hosting che hanno già il costo nella loro scheda non vanno ripetuti qui. Prima di creare proponi anche: conto, categoria (suggeriscine una), fornitore e note.';
 
     public function __construct(
+        private readonly ConnectionInterface $db,
+        private readonly CreateCategory $createCategory,
         private readonly SaveRecurringExpense $save,
         private readonly RecurringExpenses $expenses,
         private readonly Accounts $accounts,
@@ -61,6 +66,8 @@ class SaveRecurringExpenseTool extends Tool
             'contact_id' => $schema->integer()->description('Fornitore, da search_contacts. 0 per toglierlo.'),
             'is_active' => $schema->boolean()->description('false quando la spesa finisce.'),
             'notes' => $schema->string(),
+            'is_personal' => $schema->boolean()->description('true se è una spesa personale del titolare (bollo, assicurazione dell\'auto): resta fuori dai costi dell\'attività. Vale per i pagamenti registrati da qui in poi. false se assente.'),
+            'new_category' => $schema->string()->description('Nome di una categoria di spesa da creare, se nessuna di quelle presenti va bene. In alternativa a category_id.'),
         ];
     }
 
@@ -73,7 +80,9 @@ class SaveRecurringExpenseTool extends Tool
             'frequency' => ['required_without:recurring_expense_id', 'nullable', Rule::enum(Frequency::class)],
             'first_due_on' => ['required_without:recurring_expense_id', 'nullable', Rules::DATE],
             'account_id' => ['nullable', 'integer'],
-            'category_id' => ['nullable', 'integer'],
+            'category_id' => ['nullable', 'integer', 'prohibits:new_category'],
+            'new_category' => ['nullable', 'string', 'max:60'],
+            'is_personal' => ['nullable', 'boolean'],
             'contact_id' => ['nullable', 'integer'],
             'is_active' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -95,7 +104,14 @@ class SaveRecurringExpenseTool extends Tool
             }
         }
 
-        $saved = $this->save->save(RecurringExpenseInput::fromArray([...$new, 'started_on' => $new['first_due_on']]), $existing?->id);
+        $saved = $this->db->transaction(function () use ($input, $new, $existing): RecurringExpenseData {
+            $newCategory = Shape::nullableString($input, 'new_category');
+            if ($newCategory !== null) {
+                $new['category_id'] = $this->createCategory->create($newCategory, CategoryKind::Expense)->id;
+            }
+
+            return $this->save->save(RecurringExpenseInput::fromArray([...$new, 'started_on' => $new['first_due_on']]), $existing?->id);
+        });
 
         return Response::structured([
             'created' => $existing === null,
@@ -124,6 +140,7 @@ class SaveRecurringExpenseTool extends Tool
             'contact_id' => $expense->contactId,
             'is_active' => $expense->isActive,
             'notes' => $expense->notes,
+            'is_personal' => $expense->isPersonal,
         ];
     }
 }
