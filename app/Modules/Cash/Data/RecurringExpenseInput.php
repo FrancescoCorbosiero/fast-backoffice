@@ -29,6 +29,7 @@ final readonly class RecurringExpenseInput
         public bool $isActive = true,
         public ?string $notes = null,
         public bool $isPersonal = false,
+        public bool $autoLog = true,
     ) {}
 
     /**
@@ -52,6 +53,7 @@ final readonly class RecurringExpenseInput
             isActive: Shape::bool($data, 'is_active', true),
             notes: Shape::nullableString($data, 'notes'),
             isPersonal: Shape::bool($data, 'is_personal'),
+            autoLog: Shape::bool($data, 'auto_log', true),
         );
     }
 }

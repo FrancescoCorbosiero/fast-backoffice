@@ -33,13 +33,18 @@ final readonly class LogRecurringExpense
      * @param  ?CarbonImmutable  $paidOn  when the money left; the due date by default
      * @param  ?int  $accountId  the account it left from; the expense's own by default
      * @param  ?Money  $amount  what was really paid, for this occurrence only; the expense's amount by default
+     * @param  ?CarbonImmutable  $expectedDueOn  the occurrence the caller means, refused when another one is due
+     * @param  bool  $automatic  logged by the daily job, nobody confirmed it
      *
      * @throws ValidationException
      */
-    public function log(int $expenseId, ?CarbonImmutable $paidOn = null, ?int $accountId = null, ?Money $amount = null): MovementData
+    public function log(int $expenseId, ?CarbonImmutable $paidOn = null, ?int $accountId = null, ?Money $amount = null, ?CarbonImmutable $expectedDueOn = null, bool $automatic = false): MovementData
     {
-        return $this->db->transaction(function () use ($expenseId, $paidOn, $accountId, $amount): MovementData {
+        return $this->db->transaction(function () use ($expenseId, $paidOn, $accountId, $amount, $expectedDueOn, $automatic): MovementData {
             $expense = RecurringExpense::query()->lockForUpdate()->findOrFail($expenseId);
+            if ($expectedDueOn !== null) {
+                $expense->assertDue($expectedDueOn);
+            }
             $dueOn = $expense->next_due_on;
             $allocation = $expense->allocationFor($dueOn);
 
@@ -67,12 +72,13 @@ final readonly class LogRecurringExpense
                 isPersonal: $expense->is_personal,
             ));
 
-            $expense->forceFill(['next_due_on' => $expense->dueDateAfter($dueOn)->toDateString()])->save();
+            $expense->forceFill(['next_due_on' => $expense->dueDateAfter($dueOn)->toDateString(), 'held_due_on' => null])->save();
             $this->audit->record('cash.recurring_expense.paid', $expense->reference(), [
                 'name' => $expense->name,
                 'due_on' => $dueOn->toDateString(),
                 'paid_on' => $movement->occurredOn->toDateString(),
                 'amount' => $movement->amount->toDecimalString(),
+                'automatic' => $automatic,
             ]);
 
             return $movement;

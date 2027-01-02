@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Cash\Actions;
 
-use App\Kernel\Reference;
+use App\Modules\Audit\Actions\RecordAuditEntry;
 use App\Modules\Cash\Data\RecurringExpenseData;
 use App\Modules\Cash\Models\Movement;
 use App\Modules\Cash\Models\RecurringExpense;
@@ -13,15 +13,17 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Takes back the latest occurrence logged by mistake: its movement goes and
- * the occurrence is due again. Only the latest, so the schedule never has a
- * hole; going further back means undoing one at a time.
+ * Reopens the latest occurrence paid or skipped by mistake: its movement, if
+ * any, goes and the occurrence is due again, held so the daily job doesn't
+ * log it back. Only the latest, so the schedule never has a hole; going
+ * further back means undoing one at a time.
  */
 final readonly class UndoRecurringExpensePayment
 {
     public function __construct(
         private ConnectionInterface $db,
         private DeleteMovement $deleteMovement,
+        private RecordAuditEntry $audit,
     ) {}
 
     /**
@@ -31,16 +33,21 @@ final readonly class UndoRecurringExpensePayment
     {
         return $this->db->transaction(function () use ($expenseId, $dueOn): RecurringExpenseData {
             $expense = RecurringExpense::query()->lockForUpdate()->findOrFail($expenseId);
-            $last = $expense->lastPayment();
+            $last = $expense->lastClosedDueDate();
 
-            if ($last === null || $last->allocation !== $expense->allocationFor($dueOn)->toString()) {
+            if ($last === null || ! $last->equalTo($dueOn)) {
                 throw ValidationException::withMessages(['due_on' => $last === null
-                    ? 'Questa spesa non ha pagamenti registrati.'
-                    : 'Si annulla solo l\'ultimo pagamento registrato, quello della scadenza '.substr($last->allocation ?? '', -10).'.']);
+                    ? 'Questa spesa non ha pagamenti registrati né scadenze saltate.'
+                    : "Si riapre solo l'ultima scadenza chiusa, quella del {$last->toDateString()}."]);
             }
 
-            $this->deleteMovement->delete($last->id, Reference::fromString($last->allocation));
-            $expense->forceFill(['next_due_on' => $dueOn->toDateString()])->save();
+            $allocation = $expense->allocationFor($dueOn);
+            $payment = Movement::query()->where('allocation', $allocation->toString())->first();
+            if ($payment !== null) {
+                $this->deleteMovement->delete($payment->id, $allocation);
+            }
+            $expense->forceFill(['next_due_on' => $dueOn->toDateString(), 'held_due_on' => $dueOn->toDateString()])->save();
+            $this->audit->record('cash.recurring_expense.reopened', $expense->reference(), ['name' => $expense->name, 'due_on' => $dueOn->toDateString()]);
 
             return $expense->toData();
         });

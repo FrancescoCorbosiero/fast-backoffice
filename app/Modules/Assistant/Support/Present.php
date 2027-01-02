@@ -177,6 +177,8 @@ final readonly class Present
             'contact_id' => $expense->contactId,
             'is_active' => $expense->isActive,
             'is_personal' => $expense->isPersonal,
+            'auto_log' => $expense->autoLog,
+            'logs_itself_on_next_due' => $expense->logsItself(),
             'notes' => $expense->notes,
             'url' => self::link($expense->reference()),
         ];

@@ -131,6 +131,7 @@ Photos (docs/pipeline.md §10): no image tool exists in the images (GD only, whi
 - [x] Recurring expenses, the cash-flow projection and which websites are down, from Claude; an occurrence logged by mistake can be taken back
 - [x] Leads from Claude: who to call back, writing and following one, turning it into a client; creating and correcting a lead is now in the audit trail, from the panel too
 - [x] Personal income and expenses beside the business's, with separate totals (design.md §5.4)
+- [x] Recurring expenses log themselves on their due date; from Claude only what went differently: a correction, a skip, a reopening
 - [x] Connect it from Claude on the production server
 - [ ] Walk the five requests there with real data
 - [ ] Confirm issuing, sending and deleting without opening the panel

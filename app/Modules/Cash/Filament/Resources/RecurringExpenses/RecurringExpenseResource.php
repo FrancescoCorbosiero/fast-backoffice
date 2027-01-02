@@ -71,6 +71,8 @@ class RecurringExpenseResource extends Resource
                 Select::make('category_id')->label('Categoria')->options(fn (): array => MovementResource::categoryOptions(Direction::Out->value)),
                 ContactPicker::make('contact_id', [ContactRole::Supplier])->label('Fornitore'),
                 Toggle::make('is_active')->label('Attiva')->default(true),
+                Toggle::make('auto_log')->label('Si registra da sola')->default(true)
+                    ->helperText('Alla scadenza il pagamento va in cassa senza conferma. Serve il conto.'),
                 Toggle::make('is_personal')->label('Personale')->helperText('Non è un costo dell\'attività: resta fuori dai suoi conti.'),
                 Textarea::make('notes')->label('Note')->rows(2)->columnSpanFull(),
             ]),

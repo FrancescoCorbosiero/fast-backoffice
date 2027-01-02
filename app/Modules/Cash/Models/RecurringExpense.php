@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A standing cost (hosting, software, rent): a schedule and the next
@@ -32,6 +33,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $contact_id
  * @property bool $is_active
  * @property bool $is_personal
+ * @property bool $auto_log
+ * @property ?CarbonImmutable $held_due_on
  * @property ?string $notes
  * @property-read ?Account $account
  */
@@ -56,6 +59,8 @@ class RecurringExpense extends Model
             'next_due_on' => 'immutable_date',
             'is_active' => 'boolean',
             'is_personal' => 'boolean',
+            'auto_log' => 'boolean',
+            'held_due_on' => 'immutable_date',
         ];
     }
 
@@ -105,17 +110,26 @@ class RecurringExpense extends Model
     }
 
     /**
-     * The movement of the latest occurrence logged. By due date, not by
-     * payment date: an occurrence can be paid late, after the next one.
+     * The latest occurrence paid or skipped: the one before the next due.
      */
-    public function lastPayment(): ?Movement
+    public function lastClosedDueDate(): ?CarbonImmutable
     {
-        return Movement::query()->where('allocation', 'like', 'recurring\\_expense:'.$this->id.':%')->orderByDesc('allocation')->first();
+        $last = null;
+        foreach ($this->recurrence()->between($this->started_on, $this->next_due_on->subDay()) as $occurrence) {
+            $last = $occurrence;
+        }
+
+        return $last;
     }
 
-    public function hasPayments(): bool
+    /**
+     * @throws ValidationException
+     */
+    public function assertDue(CarbonImmutable $dueOn): void
     {
-        return $this->lastPayment() !== null;
+        if (! $dueOn->equalTo($this->next_due_on)) {
+            throw ValidationException::withMessages(['due_on' => "La scadenza aperta è quella del {$this->next_due_on->toDateString()}: le precedenti sono già chiuse."]);
+        }
     }
 
     /**
@@ -142,6 +156,8 @@ class RecurringExpense extends Model
             isActive: $this->is_active,
             notes: $this->notes,
             isPersonal: $this->is_personal ?? false,
+            autoLog: $this->auto_log ?? true,
+            heldDueOn: $this->held_due_on,
         );
     }
 }
