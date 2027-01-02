@@ -36,6 +36,7 @@ it('keeps personal money in the balance and out of the business, with its own to
     $report = claudeReads(MonthlyReportTool::class);
     expect($report['cash'])->toMatchArray(['income' => '0.00 EUR', 'expenses' => '50.00 EUR'])
         ->and($report['personal'])->toBe(['income' => '30.00 EUR', 'expenses' => '200.00 EUR', 'expenses_by_category' => [['name' => 'Auto', 'total' => '200.00 EUR', 'movements' => 1]]])
+        ->and($report['overall'])->toBe(['income' => '30.00 EUR', 'expenses' => '250.00 EUR', 'result' => '-220.00 EUR'])
         ->and(claudeReads(ListAccountsTool::class)['accounts'][0]['balance'])->toBe('1280.00 EUR')
         ->and(claudeReads(InvoicesToIssueTool::class)['invoices'])->toBe([]);
 });
