@@ -27,7 +27,7 @@ class CashFlowProjectionTool extends Tool
 
     protected string $title = 'Previsione di cassa';
 
-    protected string $description = 'Il denaro atteso in entrata e in uscita nei prossimi mesi, mese per mese e voce per voce: fatture da incassare, canoni avviati, spese ricorrenti, rinnovi di domini e hosting con un costo. Le voci in ritardo contano nel primo mese. Non include i saldi dei conti, né ciò che non è registrato.';
+    protected string $description = 'Il denaro atteso in entrata e in uscita nei prossimi mesi, mese per mese e voce per voce: fatture da incassare, canoni avviati, spese ricorrenti, rinnovi di domini e hosting con un costo. Comprende le spese personali, che expected_out_personal dà a parte. Le voci in ritardo contano nel primo mese. Non include i saldi dei conti, né ciò che non è registrato.';
 
     public function __construct(private readonly CashFlowProjection $projection) {}
 
@@ -48,6 +48,7 @@ class CashFlowProjectionTool extends Tool
             'today' => $projection->today->toDateString(),
             'expected_in' => Present::money($projection->in),
             'expected_out' => Present::money($projection->out),
+            'expected_out_personal' => Present::money($projection->personalOut()),
             'net' => Present::money($projection->net()),
             'months' => array_map(fn (ProjectedMonth $month): array => [
                 'month' => $month->key(),
@@ -62,6 +63,7 @@ class CashFlowProjectionTool extends Tool
                 'amount' => Present::money($flow->amount),
                 'description' => $flow->description,
                 'source' => $flow->source,
+                'is_personal' => $flow->isPersonal,
                 'is_overdue' => $projection->isOverdue($flow),
             ], array_slice($projection->flows, 0, self::MAX_FLOWS)),
         ]);

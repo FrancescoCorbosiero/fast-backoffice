@@ -24,6 +24,7 @@ final readonly class ExpectedFlow
         public string $description,
         public string $source,
         public ?Reference $reference = null,
+        public bool $isPersonal = false,
     ) {
         $this->date = $date->startOfDay();
     }
@@ -33,8 +34,8 @@ final readonly class ExpectedFlow
         return new self(Direction::In, $date, $amount, $description, $source, $reference);
     }
 
-    public static function out(CarbonImmutable $date, Money $amount, string $description, string $source, ?Reference $reference = null): self
+    public static function out(CarbonImmutable $date, Money $amount, string $description, string $source, ?Reference $reference = null, bool $isPersonal = false): self
     {
-        return new self(Direction::Out, $date, $amount, $description, $source, $reference);
+        return new self(Direction::Out, $date, $amount, $description, $source, $reference, $isPersonal);
     }
 }

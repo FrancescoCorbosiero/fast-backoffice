@@ -47,6 +47,7 @@ final readonly class SaveRecurringExpense
                 'contact_id' => $input->contactId,
                 'is_active' => $input->isActive,
                 'notes' => $input->notes,
+                'is_personal' => $input->isPersonal,
             ]);
             if (! $expense->exists || $expense->isDirty('started_on')) {
                 $expense->next_due_on = $input->startedOn;

@@ -32,7 +32,7 @@ class MonthlyReportTool extends Tool
 
     protected string $title = 'Report del mese';
 
-    protected string $description = 'Che cosa è stato fatto in un mese: incassi e spese, fatture emesse, preventivi, nuovi clienti, siti e domini, modifiche ai siti messe online, lavori, telefonate e decisioni annotati nel diario. Conta solo ciò che è registrato nel gestionale.';
+    protected string $description = 'Che cosa è stato fatto in un mese: incassi e spese, fatture emesse, preventivi, nuovi clienti, siti e domini, modifiche ai siti messe online, lavori, telefonate e decisioni annotati nel diario. cash è la sola attività; personal è il denaro personale del titolare, da dire a parte e mai sommato. Conta solo ciò che è registrato nel gestionale.';
 
     public function __construct(private readonly BuildPeriodReport $report) {}
 
@@ -63,6 +63,11 @@ class MonthlyReportTool extends Tool
                 'result' => Present::money($report->income->minus($report->expenses)),
                 'income_by_category' => array_map(fn (CategoryTotal $category): array => Present::category($category), $report->incomeByCategory),
                 'expenses_by_category' => array_map(fn (CategoryTotal $category): array => Present::category($category), $report->expensesByCategory),
+            ],
+            'personal' => [
+                'income' => Present::money($report->personalIncome),
+                'expenses' => Present::money($report->personalExpenses),
+                'expenses_by_category' => array_map(fn (CategoryTotal $category): array => Present::category($category), $report->personalExpensesByCategory),
             ],
             'invoiced_net_of_credit_notes' => Present::money($report->invoiced),
             'documents_issued' => array_map(fn (InvoiceData $invoice): array => Present::invoice($invoice, $today), $report->documentsIssued),

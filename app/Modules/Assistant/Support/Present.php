@@ -153,6 +153,7 @@ final readonly class Present
             'contact_id' => $movement->contactId,
             'notes' => $movement->notes,
             'counts_as_revenue' => $movement->isTaxable,
+            'is_personal' => $movement->isPersonal,
             'can_be_corrected_here' => ! $movement->isAllocated(),
             'url' => self::link($movement->reference()),
         ];
@@ -175,6 +176,7 @@ final readonly class Present
             'category' => $category,
             'contact_id' => $expense->contactId,
             'is_active' => $expense->isActive,
+            'is_personal' => $expense->isPersonal,
             'notes' => $expense->notes,
             'url' => self::link($expense->reference()),
         ];

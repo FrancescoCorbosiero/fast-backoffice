@@ -21,7 +21,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * Income and expenses follow the dashboard's rule: transfers and the owner's
- * own money don't count. Invoiced is net of the credit notes.
+ * own money don't count; the owner's has its own totals. Invoiced is net of the credit notes.
  */
 final readonly class BuildPeriodReport
 {
@@ -58,6 +58,9 @@ final readonly class BuildPeriodReport
             newDomains: $this->domains->createdBetween($from, $to),
             changesDeployed: $this->changeRequests->deployedBetween($from, $to),
             journal: $this->journal->doneBetween($from, $to),
+            personalIncome: $this->analytics->personalTotal(Direction::In, $from, $to),
+            personalExpenses: $this->analytics->personalTotal(Direction::Out, $from, $to),
+            personalExpensesByCategory: $this->analytics->personalByCategory(Direction::Out, $from, $to),
         );
     }
 

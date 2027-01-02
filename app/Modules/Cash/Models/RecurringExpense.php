@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $category_id
  * @property ?int $contact_id
  * @property bool $is_active
+ * @property bool $is_personal
  * @property ?string $notes
  * @property-read ?Account $account
  */
@@ -54,6 +55,7 @@ class RecurringExpense extends Model
             'started_on' => 'immutable_date',
             'next_due_on' => 'immutable_date',
             'is_active' => 'boolean',
+            'is_personal' => 'boolean',
         ];
     }
 
@@ -139,6 +141,7 @@ class RecurringExpense extends Model
             contactId: $this->contact_id,
             isActive: $this->is_active,
             notes: $this->notes,
+            isPersonal: $this->is_personal ?? false,
         );
     }
 }

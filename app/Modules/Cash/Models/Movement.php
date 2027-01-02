@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $contact_id
  * @property ?string $allocation
  * @property bool $is_taxable
+ * @property bool $is_personal
  * @property ?string $notes
  * @property-read Account $account
  * @property-read ?Category $category
@@ -52,6 +53,7 @@ class Movement extends Model
             'amount_cents' => 'integer',
             'occurred_on' => 'immutable_date',
             'is_taxable' => 'boolean',
+            'is_personal' => 'boolean',
         ];
     }
 
@@ -117,6 +119,7 @@ class Movement extends Model
             allocation: $this->allocation === null ? null : Reference::fromString($this->allocation),
             isTaxable: $this->is_taxable,
             notes: $this->notes,
+            isPersonal: $this->is_personal ?? false,
         );
     }
 }

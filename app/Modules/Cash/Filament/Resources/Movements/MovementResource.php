@@ -69,8 +69,10 @@ class MovementResource extends Resource
                 Select::make('category_id')->label('Categoria')->searchable()->preload()
                     ->options(fn (Get $get): array => self::categoryOptions($get('direction'))),
                 ContactPicker::make('contact_id', [])->label('Controparte'),
-                Toggle::make('is_taxable')->label('Conta nei ricavi/costi')->default(true)
-                    ->helperText('Spegnilo per giroconti, prelievi personali, versamenti propri: restano nel saldo ma non nelle analisi.'),
+                Toggle::make('is_personal')->label('Personale')->live()
+                    ->helperText('Denaro tuo e non dell\'attività, come il bollo dell\'auto: ha i suoi totali, separati.'),
+                Toggle::make('is_taxable')->label('Conta nei ricavi/costi')->default(true)->hidden(fn (Get $get): bool => $get('is_personal') === true)
+                    ->helperText('Spegnilo per giroconti, prestiti, rimborsi: restano nel saldo ma non nelle analisi.'),
                 Textarea::make('notes')->label('Note')->rows(2)->columnSpanFull(),
             ]),
         ]);
@@ -104,6 +106,7 @@ class MovementResource extends Resource
                 ])->query(fn (Builder $query, array $data): Builder => $query
                     ->when(is_string($data['from'] ?? null) && $data['from'] !== '', fn (Builder $query) => $query->where('occurred_on', '>=', $data['from']))
                     ->when(is_string($data['to'] ?? null) && $data['to'] !== '', fn (Builder $query) => $query->where('occurred_on', '<=', $data['to']))),
+                TernaryFilter::make('is_personal')->label('Personale'),
                 TernaryFilter::make('allocated')->label('Collegato a un documento')
                     ->queries(true: fn (Builder $query) => $query->whereNotNull('allocation'), false: fn (Builder $query) => $query->whereNull('allocation')),
                 Filter::make('uncategorised')->label('Senza categoria')->toggle()->query(fn (Builder $query): Builder => $query->whereNull('category_id')),

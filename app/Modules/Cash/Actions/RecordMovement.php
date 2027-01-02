@@ -106,6 +106,7 @@ final readonly class RecordMovement
             'contact_id' => $input->contactId,
             'allocation' => $input->allocation?->toString(),
             'is_taxable' => $input->isTaxable,
+            'is_personal' => $input->isPersonal,
             'notes' => $input->notes,
         ];
     }

@@ -64,6 +64,7 @@ final readonly class LogRecurringExpense
                 categoryId: $expense->category_id,
                 contactId: $expense->contact_id,
                 allocation: $allocation,
+                isPersonal: $expense->is_personal,
             ));
 
             $expense->forceFill(['next_due_on' => $expense->dueDateAfter($dueOn)->toDateString()])->save();

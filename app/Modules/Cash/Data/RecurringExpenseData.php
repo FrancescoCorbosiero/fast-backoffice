@@ -23,6 +23,7 @@ final readonly class RecurringExpenseData
         public ?int $contactId,
         public bool $isActive,
         public ?string $notes = null,
+        public bool $isPersonal = false,
     ) {}
 
     public function reference(): Reference

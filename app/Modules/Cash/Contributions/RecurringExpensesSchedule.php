@@ -27,7 +27,7 @@ final class RecurringExpensesSchedule implements CashFlowSchedule
             $amount = $expense->amount();
 
             foreach (Occurrences::until($expense->next_due_on, $expense->dueDateAfter(...), $until) as $date) {
-                yield ExpectedFlow::out($date, $amount, $expense->name, 'recurring_expense', $expense->allocationFor($date));
+                yield ExpectedFlow::out($date, $amount, $expense->name, 'recurring_expense', $expense->allocationFor($date), $expense->is_personal);
             }
         }
     }

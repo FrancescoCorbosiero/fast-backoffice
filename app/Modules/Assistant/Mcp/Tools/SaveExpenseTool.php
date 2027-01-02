@@ -15,7 +15,7 @@ class SaveExpenseTool extends SaveMovementTool
 
     protected string $title = 'Registra o corregge una spesa';
 
-    protected string $description = 'Registra una spesa dello studio in cassa, oppure ne corregge una se passi expense_id: cambiano solo i campi indicati. Per il denaro in entrata usa save_income o record_payment. Prima di creare proponi anche: categoria (suggeriscine una), fornitore e note.';
+    protected string $description = 'Registra una spesa in cassa, dello studio o personale del titolare, oppure ne corregge una se passi expense_id: cambiano solo i campi indicati. Per il denaro in entrata usa save_income o record_payment. Prima di creare proponi anche: categoria (suggeriscine una), fornitore e note.';
 
     /**
      * @return array<string, mixed>
@@ -32,6 +32,7 @@ class SaveExpenseTool extends SaveMovementTool
             'new_category' => $schema->string()->description('Nome di una categoria da creare, se nessuna di quelle presenti va bene. In alternativa a category_id.'),
             'contact_id' => $schema->integer()->description('Fornitore, da search_contacts. 0 per toglierlo.'),
             'notes' => $schema->string(),
+            'is_personal' => $schema->boolean()->description('true se è una spesa personale del titolare (bollo, assicurazione dell\'auto): esce dal saldo ma non conta nei costi dell\'attività. false se assente. F24 e contributi sono dell\'attività.'),
             'confirm_repeated' => $schema->boolean()->description('Solo se il titolare conferma due spese distinte con stesso importo, stesso giorno e stesso conto.'),
         ];
     }

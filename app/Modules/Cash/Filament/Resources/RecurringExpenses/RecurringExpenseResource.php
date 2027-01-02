@@ -71,6 +71,7 @@ class RecurringExpenseResource extends Resource
                 Select::make('category_id')->label('Categoria')->options(fn (): array => MovementResource::categoryOptions(Direction::Out->value)),
                 ContactPicker::make('contact_id', [ContactRole::Supplier])->label('Fornitore'),
                 Toggle::make('is_active')->label('Attiva')->default(true),
+                Toggle::make('is_personal')->label('Personale')->helperText('Non è un costo dell\'attività: resta fuori dai suoi conti.'),
                 Textarea::make('notes')->label('Note')->rows(2)->columnSpanFull(),
             ]),
         ]);
@@ -92,6 +93,7 @@ class RecurringExpenseResource extends Resource
             ])
             ->filters([
                 Filter::make('overdue')->label('In ritardo')->toggle()->query(fn (Builder $query): Builder => self::overdue($query)),
+                TernaryFilter::make('is_personal')->label('Personale'),
                 TernaryFilter::make('is_active')->label('Attiva')->default(true),
             ])
             ->recordActions([

@@ -23,6 +23,7 @@ final readonly class MovementData
         public ?Reference $allocation,
         public bool $isTaxable,
         public ?string $notes,
+        public bool $isPersonal = false,
     ) {}
 
     public function signedAmount(): Money
