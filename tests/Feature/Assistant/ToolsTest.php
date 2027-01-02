@@ -41,7 +41,7 @@ it('registers a client with their website and domain, all linked', function (): 
     $data = claudeReads(RegisterClientTool::class, [
         'contact' => ['kind' => 'company', 'business_name' => 'Fioreria Prova Srl', 'email' => 'Info@Fioreria.test', 'vat_number' => '04827193048', 'city' => 'Lodi', 'province' => 'LO'],
         'website' => ['url' => 'https://fioreria.test'],
-        'domain' => ['name' => 'fioreria.test', 'expires_on' => '2027-03-01', 'renewal_cost' => '12,50'],
+        'domain' => ['name' => 'fioreria.test', 'expires_on' => '2027-03-01', 'renewal_cost' => '12,50', 'auto_renew' => true],
     ]);
 
     $contact = Contact::query()->sole();

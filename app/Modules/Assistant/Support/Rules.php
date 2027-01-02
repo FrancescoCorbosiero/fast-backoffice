@@ -21,6 +21,8 @@ final readonly class Rules
 
     public const string DATE = 'date_format:Y-m-d';
 
+    public const string CONFIRM_AUTO_RENEW = 'Con un costo, il rinnovo si registra da solo alla scadenza: indica anche auto_renew, dopo aver chiesto al titolare se il registrar rinnova davvero il dominio da solo.';
+
     public const array MESSAGES = [
         'regex' => 'Il campo :attribute non è un numero leggibile: usa cifre e al massimo due decimali, senza separatore delle migliaia (es. "1500.00").',
         'required_without' => 'Il campo :attribute serve quando si crea un nuovo elemento.',

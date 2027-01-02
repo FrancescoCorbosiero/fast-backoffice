@@ -32,8 +32,9 @@ Adding a tool means adding it to the list in `tests/Feature/Assistant/Connection
 | `list_leads`, `save_lead` | The possible clients, who to call back first, by status, source, day or word; writes one or corrects it. What was said in a call is a dated line added to its notes (`add_note`), not a journal entry |
 | `convert_lead` | A lead becomes a client, new or already there (Leads' `ConvertLead`), and is won for good. Website, domain and quote come after, with their own tools |
 | `register_client` | Client, website with its hosting, domain and repository, linked, in one transaction (`Actions\RegisterClient`) |
-| `update_client`, `update_website`, `update_domain` | Change the fields that are passed and no other; an empty string clears one |
+| `update_client`, `update_website`, `update_domain` | Change the fields that are passed and no other; an empty string clears one. The first renewal cost of a domain needs `auto_renew` said out loud, because its default may never have been checked and the two together log money |
 | `save_repository` | Links a code repository to a website or a client, or corrects it. Only the record in Repositories: it neither needs nor starts the pipeline |
+| `log_domain_renewal` | What went differently from the plan, since a domain with auto-renew, a cost and an account logs its renewal by itself when it expires: `correct` the payment, `undo` the latest renewal (auto-renew goes off), or `pay` one the job didn't log. The caller names the expiry (`expired_on`), so a repeated call can't touch the next one |
 | `start_subscription`, `update_subscription`, `stop_subscription` | A website's recurring invoice: a draft on every cycle, never issued by itself. The cadence and the first date are fixed once it has made an invoice |
 | `list_services`, `save_service` | The price list; adds a service or corrects one. VAT follows the studio's regime |
 | `create_quote`, `update_quote` | A numbered draft quote; its correction while it is a draft |

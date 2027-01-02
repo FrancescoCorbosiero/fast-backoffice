@@ -19,6 +19,7 @@ use App\Modules\Assistant\Mcp\Tools\ListJournalTool;
 use App\Modules\Assistant\Mcp\Tools\ListLeadsTool;
 use App\Modules\Assistant\Mcp\Tools\ListRecurringExpensesTool;
 use App\Modules\Assistant\Mcp\Tools\ListServicesTool;
+use App\Modules\Assistant\Mcp\Tools\LogDomainRenewalTool;
 use App\Modules\Assistant\Mcp\Tools\LogRecurringExpenseTool;
 use App\Modules\Assistant\Mcp\Tools\MarkIncomeInvoicedTool;
 use App\Modules\Assistant\Mcp\Tools\MonthlyReportTool;
@@ -53,7 +54,7 @@ class BackofficeServer extends Server
 {
     protected string $name = 'Fast Backoffice';
 
-    protected string $version = '1.10.0';
+    protected string $version = '1.11.0';
 
     protected string $instructions = <<<'MARKDOWN'
         Il gestionale dello studio: clienti, possibili clienti (lead), siti, domini, repository, preventivi, fatture, cassa e diario. Rispondi in italiano.
@@ -72,6 +73,7 @@ class BackofficeServer extends Server
         - Le fatture il titolare le emette a mano sul portale dell'Agenzia, entro 12 giorni dall'incasso. Dopo una entrata semplice digli il termine; invoices_to_issue dice che cosa manca. Quando ti dà numero e data, segnala con mark_income_invoiced: non dedurli.
         - Il numero di una fattura è anno/progressivo-codice del cliente (2027/001-ABC), con un progressivo unico per tutti i clienti. Quello da scrivere sul portale è suggested_number di invoices_to_issue: daglielo insieme al termine, e segna la fattura solo quando conferma di averla emessa.
         - Una spesa che torna uguale (server, software, contributi) si registra una volta sola con save_recurring_expense. Alla scadenza il pagamento si registra da solo: non chiedere mai al titolare di ricordarselo o confermarlo. Se dice che qualcosa è andato diversamente (altro importo, saltata, non pagata) usa log_recurring_expense, non save_expense; se la spesa è finita, save_recurring_expense con is_active false.
+        - Anche il rinnovo di un dominio si registra da solo alla scadenza, se ha rinnovo automatico, costo e conto: non creare per lui una spesa ricorrente. Se è andato diversamente usa log_domain_renewal.
         - Il titolare tiene qui anche entrate e spese personali: segnale con is_personal, così restano fuori dai conti dell'attività. Se non è chiaro di chi è una spesa, chiedilo. Nei riepiloghi di' quanto è entrato e uscito in tutto, poi la parte dell'attività e quella personale. Una entrata che arriva da un cliente per un lavoro non è mai personale.
         - Per "come andranno i prossimi mesi" usa cash_flow_projection, e di' che conta solo ciò che è registrato. Per "i siti funzionano?" usa websites_status.
         - Il canone di un sito si avvia con start_subscription e prepara solo bozze. Un servizio del listino da solo non fattura nulla.
@@ -98,6 +100,7 @@ class BackofficeServer extends Server
         UpdateClientTool::class,
         UpdateWebsiteTool::class,
         UpdateDomainTool::class,
+        LogDomainRenewalTool::class,
         SaveRepositoryTool::class,
         StartSubscriptionTool::class,
         UpdateSubscriptionTool::class,
