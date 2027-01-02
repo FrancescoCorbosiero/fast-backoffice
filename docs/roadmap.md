@@ -131,6 +131,7 @@ Photos (docs/pipeline.md §10): no image tool exists in the images (GD only, whi
 - [x] Recurring expenses, the cash-flow projection and which websites are down, from Claude; an occurrence logged by mistake can be taken back
 - [x] Leads from Claude: who to call back, writing and following one, turning it into a client; creating and correcting a lead is now in the audit trail, from the panel too
 - [x] An email every morning with the leads to call back (`leads.follow-ups`), only when there are any
+- [x] The contact forms of the studio's sites become leads (`POST /webhooks/leads`, [leads-webhook.md](leads-webhook.md)); the sites' side is in their own repository
 - [x] Personal income and expenses beside the business's, with separate totals (design.md §5.4)
 - [x] Recurring expenses log themselves on their due date; from Claude only what went differently: a correction, a skip, a reopening
 - [x] Domains with auto-renew, a cost and an account log their renewal the same way (`domains.log-renewals`)

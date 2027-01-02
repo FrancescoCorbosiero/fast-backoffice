@@ -76,7 +76,7 @@ it('stops a double, unless the owner says it is another one', function (array $s
 ]);
 
 it('keeps the notes within what the panel accepts', function (): void {
-    $id = Lead::factory()->create(['notes' => str_repeat('a', 3_990)])->id;
+    $id = Lead::factory()->create(['notes' => str_repeat('a', 19_990)])->id;
 
     claude(SaveLeadTool::class, ['lead_id' => $id, 'add_note' => 'Una riga in più'])->assertHasErrors(['accorcia prima']);
     claude(SaveLeadTool::class, ['lead_id' => $id, 'notes' => 'In breve', 'add_note' => 'Una riga in più'])->assertOk();

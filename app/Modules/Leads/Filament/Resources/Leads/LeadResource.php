@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Leads\Filament\Resources\Leads;
 
 use App\Modules\Cash\Filament\Components\Amounts;
+use App\Modules\Leads\Data\LeadInput;
 use App\Modules\Leads\Enums\LeadStatus;
 use App\Modules\Leads\Filament\Actions\MoveLeadAction;
 use App\Modules\Leads\Filament\Resources\Leads\Pages\CreateLead;
@@ -62,7 +63,7 @@ class LeadResource extends Resource
                 Amounts::input('estimated_value', 'Valore stimato')->required(false),
                 DatePicker::make('next_follow_up_on')->label('Prossimo contatto'),
             ]),
-            Textarea::make('notes')->label('Note')->rows(3)->maxLength(4000)->columnSpanFull(),
+            Textarea::make('notes')->label('Note')->rows(3)->maxLength(LeadInput::NOTES_LENGTH)->columnSpanFull(),
         ]);
     }
 

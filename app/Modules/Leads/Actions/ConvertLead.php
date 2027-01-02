@@ -113,7 +113,8 @@ final readonly class ConvertLead
             businessName: $asCompany ? ($lead->company !== null && trim($lead->company) !== '' ? $lead->company : $lead->name) : null,
             email: $lead->email,
             phone: $lead->phone,
-            notes: $lead->notes === null ? null : 'Dal lead: '.$lead->notes,
+            // A contact's notes hold less than a lead's: the latest go over, the lead keeps them all.
+            notes: $lead->notes === null ? null : 'Dal lead: '.(mb_strlen($lead->notes) > 4_900 ? '…'.mb_substr($lead->notes, -4_900) : $lead->notes),
         );
     }
 }

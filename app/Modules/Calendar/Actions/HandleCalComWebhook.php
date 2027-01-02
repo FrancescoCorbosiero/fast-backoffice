@@ -6,8 +6,8 @@ namespace App\Modules\Calendar\Actions;
 
 use App\Modules\Calendar\Data\WebhookResult;
 use App\Modules\Calendar\Integrations\CalComPayload;
-use App\Modules\Calendar\Integrations\WebhookSignature;
 use App\Modules\Calendar\Models\WebhookEvent;
+use App\Support\WebhookSignature;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
