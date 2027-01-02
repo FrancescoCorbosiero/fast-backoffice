@@ -43,6 +43,17 @@ final readonly class Domains
     }
 
     /**
+     * Active domains at or past their expiry that the registrar renews by
+     * itself, at a cost we know.
+     *
+     * @return list<DomainData>
+     */
+    public function renewingThemselves(CarbonImmutable $today): array
+    {
+        return $this->map(Domain::query()->active()->where('auto_renew', true)->where('renewal_cost_cents', '>', 0)->where('expires_on', '<=', $today->toDateString())->orderBy('expires_on')->orderBy('name')->get()->all());
+    }
+
+    /**
      * @return list<DomainData>
      */
     public function forContact(int $contactId): array

@@ -29,7 +29,7 @@ class UpdateDomainTool extends Tool
 
     protected string $title = 'Corregge un dominio';
 
-    protected string $description = 'Cambia i dati di un dominio già presente: solo i campi indicati, una stringa vuota ne svuota uno. Se lo studio ha pagato un rinnovo, aggiorna la scadenza qui e registra la spesa con save_expense.';
+    protected string $description = 'Cambia i dati di un dominio già presente: solo i campi indicati, una stringa vuota ne svuota uno. Con auto_renew, costo e conto il rinnovo si registra da solo alla scadenza: se manca il conto, proponilo. Un rinnovo pagato si registra con log_domain_renewal, non spostando la scadenza qui.';
 
     public function __construct(
         private readonly UpdateDomain $update,
@@ -51,8 +51,8 @@ class UpdateDomainTool extends Tool
             'registered_on' => $schema->string()->description('YYYY-MM-DD.'),
             'expires_on' => $schema->string()->description('Scadenza, YYYY-MM-DD.'),
             'renewal_months' => $schema->integer()->min(1)->max(120)->description('Ogni quanti mesi si rinnova.'),
-            'auto_renew' => $schema->boolean(),
-            'renewal_cost' => $schema->string()->description('Costo del rinnovo in euro, es. "12.50".'),
+            'auto_renew' => $schema->boolean()->description('Il registrar lo rinnova da solo. Obbligatorio quando si indica il primo costo: può essere un valore mai verificato, chiedi conferma al titolare.'),
+            'renewal_cost' => $schema->string()->description('Costo del rinnovo in euro, es. "12.50". Solo se lo paga lo studio.'),
             'account_id' => $schema->integer()->description('Conto da cui si paga il rinnovo, da list_accounts. 0 per toglierlo.'),
             'notes' => $schema->string()->description('Sostituisce le note presenti.'),
         ];
@@ -83,6 +83,10 @@ class UpdateDomainTool extends Tool
         }
         if (Shape::int($input, 'account_id') > 0 && $this->accounts->find(Shape::int($input, 'account_id')) === null) {
             throw ValidationException::withMessages(['account_id' => 'Questo conto non esiste.']);
+        }
+
+        if (! $domain->hasPaidRenewal() && Shape::nullableString($input, 'renewal_cost') !== null && ! isset($input['auto_renew'])) {
+            throw ValidationException::withMessages(['auto_renew' => Rules::CONFIRM_AUTO_RENEW]);
         }
 
         $current = self::fields($domain);

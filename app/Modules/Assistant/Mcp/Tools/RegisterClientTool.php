@@ -9,6 +9,7 @@ use App\Modules\Assistant\Actions\RegisterClient;
 use App\Modules\Assistant\Data\ClientRegistration;
 use App\Modules\Assistant\Support\Present;
 use App\Modules\Assistant\Support\Rules;
+use App\Modules\Cash\Queries\Accounts;
 use App\Support\Shape;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
@@ -27,7 +28,10 @@ class RegisterClientTool extends Tool
 
     protected string $description = 'Registra in un solo passaggio un cliente con il suo sito, il suo dominio e il suo repository, già collegati tra loro. Per aggiungerli a un cliente già presente, passa contact_id al posto di contact. O va tutto a buon fine, o non viene registrato nulla. Prima di creare proponi anche: email, telefono, dati per la fattura (partita IVA o codice fiscale, indirizzo, codice SdI o PEC), sito con il suo hosting (fornitore, rinnovo, costo), dominio con scadenza e registrar, repository del sito.';
 
-    public function __construct(private readonly RegisterClient $register) {}
+    public function __construct(
+        private readonly RegisterClient $register,
+        private readonly Accounts $accounts,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -72,8 +76,9 @@ class RegisterClientTool extends Tool
                 'expires_on' => $schema->string()->description('Scadenza, YYYY-MM-DD. Chiedila se non la conosci.')->required(),
                 'registrar' => $schema->string(),
                 'registered_on' => $schema->string()->description('YYYY-MM-DD.'),
-                'auto_renew' => $schema->boolean(),
-                'renewal_cost' => $schema->string()->description('Costo del rinnovo in euro, es. "12.50".'),
+                'auto_renew' => $schema->boolean()->description('Il registrar lo rinnova da solo. Obbligatorio se indichi renewal_cost.'),
+                'renewal_cost' => $schema->string()->description('Costo del rinnovo in euro, es. "12.50". Solo se lo paga lo studio.'),
+                'account_id' => $schema->integer()->description('Conto da cui si paga il rinnovo, da list_accounts. Con auto_renew e costo, il rinnovo si registra da solo alla scadenza.'),
                 'notes' => $schema->string(),
             ]),
             'repository' => $schema->object([
@@ -108,8 +113,9 @@ class RegisterClientTool extends Tool
             'domain.expires_on' => ['required_with:domain', Rules::DATE],
             'domain.registrar' => ['nullable', 'string', 'max:200'],
             'domain.registered_on' => ['nullable', Rules::DATE],
-            'domain.auto_renew' => ['nullable', 'boolean'],
+            'domain.auto_renew' => ['nullable', 'required_with:domain.renewal_cost', 'boolean'],
             'domain.renewal_cost' => ['nullable', 'string', Rules::AMOUNT],
+            'domain.account_id' => ['nullable', 'integer', Rule::in(array_keys($this->accounts->options()))],
             'domain.notes' => ['nullable', 'string', 'max:2000'],
             'repository' => ['nullable', 'array'],
             'repository.url' => ['required_with:repository', 'string', 'max:500'],
@@ -117,7 +123,7 @@ class RegisterClientTool extends Tool
             'repository.default_branch' => ['nullable', 'string', 'max:120'],
             'repository.notes' => ['nullable', 'string', 'max:2000'],
             'allow_homonym' => ['nullable', 'boolean'],
-        ], Rules::MESSAGES);
+        ], [...Rules::MESSAGES, 'domain.auto_renew.required_with' => Rules::CONFIRM_AUTO_RENEW, 'domain.account_id.in' => 'Questo conto non esiste.']);
 
         $registered = $this->register->register(new ClientRegistration(
             existingContactId: isset($input['contact_id']) ? Shape::int($input, 'contact_id') : null,

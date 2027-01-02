@@ -53,6 +53,14 @@ final readonly class DomainData
             && $this->expiresOn->lessThanOrEqualTo($today->addDays($days));
     }
 
+    /**
+     * The daily job logs its renewal on the day it expires.
+     */
+    public function logsItsRenewal(): bool
+    {
+        return $this->status === DomainStatus::Active && $this->autoRenew && $this->hasPaidRenewal() && $this->accountId !== null;
+    }
+
     public function hasPaidRenewal(): bool
     {
         return $this->renewalCost !== null && $this->renewalCost->isPositive();

@@ -330,6 +330,8 @@ final readonly class Present
             'auto_renew' => $domain->autoRenew,
             'renewal_months' => $domain->renewalMonths,
             'renewal_cost' => $domain->renewalCost === null ? null : self::money($domain->renewalCost),
+            'account_id' => $domain->accountId,
+            'renewal_logs_itself' => $domain->logsItsRenewal(),
             'notes' => $domain->notes,
             'url' => self::link($domain->reference()),
         ];

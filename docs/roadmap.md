@@ -132,6 +132,7 @@ Photos (docs/pipeline.md §10): no image tool exists in the images (GD only, whi
 - [x] Leads from Claude: who to call back, writing and following one, turning it into a client; creating and correcting a lead is now in the audit trail, from the panel too
 - [x] Personal income and expenses beside the business's, with separate totals (design.md §5.4)
 - [x] Recurring expenses log themselves on their due date; from Claude only what went differently: a correction, a skip, a reopening
+- [x] Domains with auto-renew, a cost and an account log their renewal the same way (`domains.log-renewals`)
 - [x] Connect it from Claude on the production server
 - [ ] Walk the five requests there with real data
 - [ ] Confirm issuing, sending and deleting without opening the panel

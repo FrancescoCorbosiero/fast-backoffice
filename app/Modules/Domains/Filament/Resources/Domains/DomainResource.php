@@ -80,7 +80,8 @@ class DomainResource extends Resource
             ]),
             Section::make('Rinnovo')->columns(3)->components([
                 TextInput::make('renewal_months')->label('Ogni (mesi)')->integer()->minValue(1)->maxValue(120)->default(12)->required(),
-                Toggle::make('auto_renew')->label('Rinnovo automatico presso il registrar')->default(true)->inline(false),
+                Toggle::make('auto_renew')->label('Rinnovo automatico presso il registrar')->default(true)->inline(false)
+                    ->helperText('Con un costo e un conto, il rinnovo si registra in cassa da solo alla scadenza.'),
                 Amounts::input('renewal_cost', 'Costo per rinnovo')->required(false),
                 Select::make('account_id')->label('Pagato dal conto')->options(fn (): array => app(Accounts::class)->options()),
                 Select::make('category_id')->label('Categoria di spesa')->options(fn (): array => app(Categories::class)->options(CategoryKind::Expense)),
